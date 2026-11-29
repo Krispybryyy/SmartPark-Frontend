@@ -11,8 +11,8 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --heading: system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
@@ -66,14 +66,15 @@ body {
   margin: 0;
 }
 
-h1,
-h2 {
+/* h1/h2 global styles scoped to avoid overriding Tailwind in app pages */
+:not(#root) h1,
+:not(#root) h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
 
-h1 {
+:not(#root) h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -82,7 +83,7 @@ h1 {
     margin: 20px 0;
   }
 }
-h2 {
+:not(#root) h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
@@ -109,4 +110,3 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
-

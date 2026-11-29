@@ -9,5 +9,8 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
+    // Force a single copy of React to avoid "Invalid hook call" errors
+    // when multiple packages (e.g. motion + framer-motion) each try to import React
+    dedupe: ["react", "react-dom"],
   },
 })

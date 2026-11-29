@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { Skeleton } from "@/components/ui/skeleton";
 import { 
   getMyVehicles, 
   registerVehicle, 
@@ -510,9 +511,44 @@ export default function Vehicles() {
 
         {/* LOADING STATE */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xs">
-            <Loader2 className="h-8 w-8 animate-spin text-[#0053CC] dark:text-blue-400 mb-2" />
-            <p className="text-xs text-slate-500 dark:text-slate-400">Loading your vehicles...</p>
+          <div className="space-y-8">
+            {/* Skeleton section header */}
+            <div className="space-y-4">
+              <Skeleton className="h-5 w-16" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {[0, 1].map((i) => (
+                  <div
+                    key={i}
+                    className="rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between"
+                  >
+                    {/* Top row: image + status badge */}
+                    <div className="flex items-start justify-between mb-4">
+                      <Skeleton className="h-20 w-28 sm:h-24 sm:w-32 rounded-2xl shrink-0" />
+                      <Skeleton className="h-6 w-20 rounded-full" />
+                    </div>
+
+                    {/* Plate number */}
+                    <Skeleton className="h-6 w-36 mb-3" />
+
+                    {/* Detail rows */}
+                    <div className="space-y-2.5 border-t border-slate-100 dark:border-slate-800 pt-3">
+                      {["Vehicle Type", "Brand", "Model", "Color", "Year"].map((_, j) => (
+                        <div key={j} className="flex justify-between items-center">
+                          <Skeleton className="h-3 w-20" />
+                          <Skeleton className="h-3 w-16" />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex items-center gap-2 pt-5 border-t border-slate-100 dark:border-slate-800 mt-5">
+                      <Skeleton className="h-9 flex-1 rounded-xl" />
+                      <Skeleton className="h-9 w-24 rounded-xl" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         ) : vehicles.length === 0 ? (
           /* EMPTY STATE */
@@ -815,32 +851,47 @@ export default function Vehicles() {
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Brand <span className="text-red-500">*</span>
                   </Label>
-                  <CustomSelect
-                    value={isOtherBrand ? "Other" : (activeBrandNames.includes(formData.brand) ? formData.brand : (formData.brand ? "Other" : ""))}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setIsOtherBrand(true);
-                        setFormData({ ...formData, brand: "", model: "" });
-                      } else {
-                        setIsOtherBrand(false);
-                        setFormData({ ...formData, brand: val, model: "" });
-                      }
-                      setIsOtherModel(false);
-                    }}
-                    options={[
-                      ...activeBrandNames.map((b) => ({ value: b, label: b })),
-                      { value: "Other", label: "Other (Custom Brand)", isSpecial: true },
-                    ]}
-                    placeholder="Select Brand"
-                    searchPlaceholder="Search brand (e.g. Toyota, Honda)..."
-                    error={!!errors.brand}
-                  />
-                  {isOtherBrand && (
-                    <Input
-                      placeholder="Type custom brand"
-                      value={formData.brand}
-                      onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                      className="h-11 rounded-xl text-xs mt-1"
+                  {isOtherBrand ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom brand"
+                        value={formData.brand}
+                        onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                        className="h-11 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtherBrand(false);
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, brand: "", model: "" });
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeBrandNames.includes(formData.brand) ? formData.brand : (formData.brand ? "Other" : "")}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setIsOtherBrand(true);
+                          setFormData({ ...formData, brand: "", model: "" });
+                        } else {
+                          setIsOtherBrand(false);
+                          setFormData({ ...formData, brand: val, model: "" });
+                        }
+                        setIsOtherModel(false);
+                      }}
+                      options={[
+                        ...activeBrandNames.map((b) => ({ value: b, label: b })),
+                        { value: "Other", label: "Other (Custom Brand)", isSpecial: true },
+                      ]}
+                      placeholder="Select Brand"
+                      searchPlaceholder="Search brand (e.g. Toyota, Honda)..."
+                      error={!!errors.brand}
                     />
                   )}
                   {errors.brand && <p className="text-[10px] text-red-500">{errors.brand}</p>}
@@ -851,32 +902,46 @@ export default function Vehicles() {
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Model <span className="text-red-500">*</span>
                   </Label>
-                  <CustomSelect
-                    value={isOtherModel ? "Other" : (activeModelNames.includes(formData.model) ? formData.model : (formData.model ? "Other" : ""))}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setIsOtherModel(true);
-                        setFormData({ ...formData, model: "" });
-                      } else {
-                        setIsOtherModel(false);
-                        setFormData({ ...formData, model: val });
-                      }
-                    }}
-                    options={[
-                      ...activeModelNames.map((m) => ({ value: m, label: m })),
-                      { value: "Other", label: "Other (Custom Model)", isSpecial: true },
-                    ]}
-                    placeholder={formData.brand ? "Select Model" : "Select Brand First"}
-                    disabled={!formData.brand && !isOtherBrand}
-                    searchPlaceholder="Search model (e.g. Vios, Civic)..."
-                    error={!!errors.model}
-                  />
-                  {isOtherModel && (
-                    <Input
-                      placeholder="Type custom model"
-                      value={formData.model}
-                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                      className="h-11 rounded-xl text-xs mt-1"
+                  {isOtherModel ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom model"
+                        value={formData.model}
+                        onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                        className="h-11 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, model: "" });
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeModelNames.includes(formData.model) ? formData.model : (formData.model ? "Other" : "")}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setIsOtherModel(true);
+                          setFormData({ ...formData, model: "" });
+                        } else {
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, model: val });
+                        }
+                      }}
+                      options={[
+                        ...activeModelNames.map((m) => ({ value: m, label: m })),
+                        { value: "Other", label: "Other (Custom Model)", isSpecial: true },
+                      ]}
+                      placeholder={formData.brand ? "Select Model" : "Select Brand First"}
+                      disabled={!formData.brand && !isOtherBrand}
+                      searchPlaceholder="Search model (e.g. Vios, Civic)..."
+                      error={!!errors.model}
                     />
                   )}
                   {errors.model && <p className="text-[10px] text-red-500">{errors.model}</p>}
@@ -887,30 +952,41 @@ export default function Vehicles() {
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Color <span className="text-red-500">*</span>
                   </Label>
-                  <CustomSelect
-                    value={activeColorNames.includes(formData.color) ? formData.color : (formData.color ? "Other" : "")}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setFormData({ ...formData, color: "" });
-                      } else {
-                        setFormData({ ...formData, color: val });
-                      }
-                    }}
-                    options={[
-                      ...activeColorNames.map((c) => ({ value: c, label: c })),
-                      { value: "Other", label: "Other (Custom Color)", isSpecial: true },
-                    ]}
-                    placeholder="Select Color"
-                    isColorSelect={true}
-                    searchPlaceholder="Search color..."
-                    error={!!errors.color}
-                  />
-                  {(!activeColorNames.includes(formData.color) || formData.color === "") && (
-                    <Input
-                      placeholder="Type custom color"
-                      value={formData.color}
-                      onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                      className="h-11 rounded-xl text-xs mt-1"
+                  {!activeColorNames.includes(formData.color) && formData.color.trim() !== "" ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom color"
+                        value={formData.color === "__other__" ? "" : formData.color}
+                        onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+                        className="h-11 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, color: "" })}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeColorNames.includes(formData.color) ? formData.color : ""}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setFormData({ ...formData, color: "__other__" }); // triggers input mode
+                        } else {
+                          setFormData({ ...formData, color: val });
+                        }
+                      }}
+                      options={[
+                        ...activeColorNames.map((c) => ({ value: c, label: c })),
+                        { value: "Other", label: "Other (Custom Color)", isSpecial: true },
+                      ]}
+                      placeholder="Select Color"
+                      isColorSelect={true}
+                      searchPlaceholder="Search color..."
+                      error={!!errors.color}
                     />
                   )}
                   {errors.color && <p className="text-[10px] text-red-500">{errors.color}</p>}
@@ -1066,31 +1142,46 @@ export default function Vehicles() {
                 {/* Brand */}
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Brand</Label>
-                  <CustomSelect
-                    value={isOtherBrand ? "Other" : (activeBrandNames.includes(formData.brand) ? formData.brand : (formData.brand ? "Other" : ""))}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setIsOtherBrand(true);
-                        setFormData({ ...formData, brand: "", model: "" });
-                      } else {
-                        setIsOtherBrand(false);
-                        setFormData({ ...formData, brand: val, model: "" });
-                      }
-                      setIsOtherModel(false);
-                    }}
-                    options={[
-                      ...activeBrandNames.map((b) => ({ value: b, label: b })),
-                      { value: "Other", label: "Other (Custom Brand)", isSpecial: true },
-                    ]}
-                    placeholder="Select Brand"
-                    searchPlaceholder="Search brand (e.g. Toyota, Honda)..."
-                  />
-                  {isOtherBrand && (
-                    <Input
-                      placeholder="Type custom brand"
-                      value={formData.brand}
-                      onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                      className="h-11 rounded-xl text-xs mt-1"
+                  {isOtherBrand ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom brand"
+                        value={formData.brand}
+                        onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                        className="h-11 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtherBrand(false);
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, brand: "", model: "" });
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeBrandNames.includes(formData.brand) ? formData.brand : (formData.brand ? "Other" : "")}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setIsOtherBrand(true);
+                          setFormData({ ...formData, brand: "", model: "" });
+                        } else {
+                          setIsOtherBrand(false);
+                          setFormData({ ...formData, brand: val, model: "" });
+                        }
+                        setIsOtherModel(false);
+                      }}
+                      options={[
+                        ...activeBrandNames.map((b) => ({ value: b, label: b })),
+                        { value: "Other", label: "Other (Custom Brand)", isSpecial: true },
+                      ]}
+                      placeholder="Select Brand"
+                      searchPlaceholder="Search brand (e.g. Toyota, Honda)..."
                     />
                   )}
                 </div>
@@ -1098,31 +1189,45 @@ export default function Vehicles() {
                 {/* Model */}
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Model</Label>
-                  <CustomSelect
-                    value={isOtherModel ? "Other" : (activeModelNames.includes(formData.model) ? formData.model : (formData.model ? "Other" : ""))}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setIsOtherModel(true);
-                        setFormData({ ...formData, model: "" });
-                      } else {
-                        setIsOtherModel(false);
-                        setFormData({ ...formData, model: val });
-                      }
-                    }}
-                    options={[
-                      ...activeModelNames.map((m) => ({ value: m, label: m })),
-                      { value: "Other", label: "Other (Custom Model)", isSpecial: true },
-                    ]}
-                    placeholder={formData.brand ? "Select Model" : "Select Brand First"}
-                    disabled={!formData.brand && !isOtherBrand}
-                    searchPlaceholder="Search model (e.g. Vios, Civic)..."
-                  />
-                  {isOtherModel && (
-                    <Input
-                      placeholder="Type custom model"
-                      value={formData.model}
-                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                      className="h-11 rounded-xl text-xs mt-1"
+                  {isOtherModel ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom model"
+                        value={formData.model}
+                        onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                        className="h-11 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, model: "" });
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeModelNames.includes(formData.model) ? formData.model : (formData.model ? "Other" : "")}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setIsOtherModel(true);
+                          setFormData({ ...formData, model: "" });
+                        } else {
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, model: val });
+                        }
+                      }}
+                      options={[
+                        ...activeModelNames.map((m) => ({ value: m, label: m })),
+                        { value: "Other", label: "Other (Custom Model)", isSpecial: true },
+                      ]}
+                      placeholder={formData.brand ? "Select Model" : "Select Brand First"}
+                      disabled={!formData.brand && !isOtherBrand}
+                      searchPlaceholder="Search model (e.g. Vios, Civic)..."
                     />
                   )}
                 </div>
@@ -1130,29 +1235,40 @@ export default function Vehicles() {
                 {/* Color */}
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Color</Label>
-                  <CustomSelect
-                    value={activeColorNames.includes(formData.color) ? formData.color : (formData.color ? "Other" : "")}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setFormData({ ...formData, color: "" });
-                      } else {
-                        setFormData({ ...formData, color: val });
-                      }
-                    }}
-                    options={[
-                      ...activeColorNames.map((c) => ({ value: c, label: c })),
-                      { value: "Other", label: "Other (Custom Color)", isSpecial: true },
-                    ]}
-                    placeholder="Select Color"
-                    isColorSelect={true}
-                    searchPlaceholder="Search color..."
-                  />
-                  {(!activeColorNames.includes(formData.color) || formData.color === "") && (
-                    <Input
-                      placeholder="Type custom color"
-                      value={formData.color}
-                      onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                      className="h-11 rounded-xl text-xs mt-1"
+                  {!activeColorNames.includes(formData.color) && formData.color.trim() !== "" ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom color"
+                        value={formData.color === "__other__" ? "" : formData.color}
+                        onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+                        className="h-11 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, color: "" })}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeColorNames.includes(formData.color) ? formData.color : ""}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setFormData({ ...formData, color: "__other__" });
+                        } else {
+                          setFormData({ ...formData, color: val });
+                        }
+                      }}
+                      options={[
+                        ...activeColorNames.map((c) => ({ value: c, label: c })),
+                        { value: "Other", label: "Other (Custom Color)", isSpecial: true },
+                      ]}
+                      placeholder="Select Color"
+                      isColorSelect={true}
+                      searchPlaceholder="Search color..."
                     />
                   )}
                 </div>
