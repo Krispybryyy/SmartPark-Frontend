@@ -120,6 +120,14 @@ export async function getParkingHistory(params?: ParkingHistoryParams): Promise<
   return res.data;
 }
 
+export {
+  getAdminParkingPrediction,
+  type AdminPredictionData,
+  type VehicleCategoryFilter,
+  type DemandLevel,
+  type ReliabilityLevel,
+} from "./predictionApi";
+
 /**
  * Fetch parking analytics, 24h stats, peak hours, and vehicle distribution
  */

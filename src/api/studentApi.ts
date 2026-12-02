@@ -37,6 +37,14 @@ export interface StudentParkingOverviewData {
   };
 }
 
+export {
+  getStudentParkingPrediction,
+  type StudentPredictionData,
+  type VehicleCategoryFilter,
+  type DemandLevel,
+  type ReliabilityLevel,
+} from "@/api/predictionApi";
+
 /**
  * Fetch live data for StudentHome.tsx dashboard
  */

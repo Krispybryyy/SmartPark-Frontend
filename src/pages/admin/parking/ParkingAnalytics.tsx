@@ -1,16 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Calendar, Clock, ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { AdminLayout } from "@/components/AdminLayout";
 import CarIcon from "@/assets/car-icon.svg";
 import MotorIcon from "@/assets/motor-icon.svg";
 import { getParkingAnalytics, type ParkingAnalyticsData } from "@/api/parkingApi";
+import { AdminPredictionPanel } from "@/components/prediction/AdminPredictionPanel";
 
 export default function ParkingAnalytics() {
   const navigate = useNavigate();
-  const [forecastDate, setForecastDate] = useState("2026-09-30");
-  const [forecastTime, setForecastTime] = useState("14:00 (2:00 PM)");
-  const [showPrediction, setShowPrediction] = useState(false);
 
   const [isLoading, setIsLoading] = useState(true);
   const [analytics, setAnalytics] = useState<ParkingAnalyticsData>({
@@ -35,28 +33,24 @@ export default function ParkingAnalytics() {
     },
   });
 
-  const fetchAnalytics = async () => {
-    try {
-      setIsLoading(true);
-      const res = await getParkingAnalytics();
-      if (res.success && res.data) {
-        setAnalytics(res.data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch parking analytics:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchAnalytics();
+    let active = true;
+    getParkingAnalytics()
+      .then((res) => {
+        if (active && res.success && res.data) {
+          setAnalytics(res.data);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to fetch parking analytics:", err);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
-
-  const handleGenerateForecast = (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowPrediction(true);
-  };
 
   // Find max weekly count to normalize bar heights
   const days: Array<keyof typeof analytics.weeklyUtilization> = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -218,94 +212,8 @@ export default function ParkingAnalytics() {
             </div>
           </div>
 
-          {/* Forecast Section */}
-          <div
-            id="forecast-section"
-            className="rounded-3xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-xs space-y-6 transition-colors"
-          >
-            <div>
-              <h2 className="font-poppins text-lg font-bold text-slate-900 dark:text-white">
-                Parking Forecast & Prediction
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Predict future parking occupancy based on historical gate data.
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleGenerateForecast}
-              className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-800"
-            >
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Select forecast date
-                </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                  <input
-                    type="date"
-                    value={forecastDate}
-                    onChange={(e) => setForecastDate(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-[#0053CC]"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Select forecast time
-                </label>
-                <div className="relative">
-                  <Clock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={forecastTime}
-                    onChange={(e) => setForecastTime(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white pl-9 pr-4 py-2 text-xs focus:outline-none focus:border-[#0053CC]"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="rounded-xl bg-[#0053CC] px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 transition-colors h-9 cursor-pointer shadow-xs"
-              >
-                Generate Forecast
-              </button>
-            </form>
-
-            {showPrediction && (
-              <div className="space-y-4 animate-fade-in pt-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Prediction Outcome</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Estimated vehicle occupancy</p>
-                    <h3 className="font-poppins text-2xl font-bold text-slate-900 dark:text-white mt-1">
-                      {Math.max(15, Math.min(85, Math.round(analytics.distribution.total * 0.7)))} vehicles
-                    </h3>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Estimated available spaces</p>
-                    <h3 className="font-poppins text-2xl font-bold text-slate-900 dark:text-white mt-1">
-                      {Math.max(15, 100 - Math.round(analytics.distribution.total * 0.7))} spaces
-                    </h3>
-                  </div>
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Availability level</p>
-                    <span className="inline-block mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                      Good Availability
-                    </span>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-100 dark:border-blue-900 p-4 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between">
-                  <p>
-                    <strong className="text-slate-900 dark:text-white">Forecast explanation:</strong> Based on historical gate logs for {forecastDate || "the selected period"} around {forecastTime || "the requested time"}, campus parking trends indicate steady vehicle flow with adequate open stalls.
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+          {/* Predictive Parking Analytics & Forecast Section */}
+          <AdminPredictionPanel />
         </>
       )}
     </AdminLayout>
