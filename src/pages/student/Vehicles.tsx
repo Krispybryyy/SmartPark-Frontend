@@ -85,6 +85,7 @@ export default function Vehicles() {
 
   const [isOtherBrand, setIsOtherBrand] = useState(false);
   const [isOtherModel, setIsOtherModel] = useState(false);
+  const [isOtherColor, setIsOtherColor] = useState(false);
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
@@ -172,20 +173,23 @@ export default function Vehicles() {
     });
     setIsOtherBrand(false);
     setIsOtherModel(false);
+    setIsOtherColor(false);
     setErrors({});
   };
 
   // Validate Form
-  const validateForm = () => {
+  const validateForm = (requireDeclarationAndPhoto = true) => {
     const newErrors: { [key: string]: string } = {};
     if (!formData.type) newErrors.type = "Vehicle type is required.";
     if (!formData.plateNumber.trim()) newErrors.plateNumber = "Plate number is required.";
     if (!formData.brand.trim()) newErrors.brand = "Brand is required.";
     if (!formData.model.trim()) newErrors.model = "Model is required.";
-    if (!formData.color.trim()) newErrors.color = "Color is required.";
+    if (!formData.color.trim() || formData.color === "__other__") newErrors.color = "Color is required.";
     if (!formData.year.trim()) newErrors.year = "Year is required.";
-    if (!formData.photo) newErrors.photo = "Please upload a picture of the vehicle.";
-    if (!formData.declaration) newErrors.declaration = "You must confirm the vehicle declaration.";
+    if (requireDeclarationAndPhoto) {
+      if (!formData.photo) newErrors.photo = "Please upload a picture of the vehicle.";
+      if (!formData.declaration) newErrors.declaration = "You must confirm the vehicle declaration.";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -262,16 +266,17 @@ export default function Vehicles() {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedVehicle) return;
+    if (!validateForm(false)) return;
 
     setIsSubmitting(true);
     try {
       await updateVehicle(selectedVehicle.id, {
         type: formData.type,
-        plateNumber: formData.plateNumber,
-        brand: formData.brand,
-        model: formData.model,
-        color: formData.color,
-        year: formData.year,
+        plateNumber: formData.plateNumber.trim().toUpperCase(),
+        brand: formData.brand.trim(),
+        model: formData.model.trim(),
+        color: formData.color.trim(),
+        year: formData.year.trim(),
         photo: formData.photo || null,
       });
 
@@ -281,7 +286,7 @@ export default function Vehicles() {
       setIsSuccessModalOpen(true);
     } catch (err: any) {
       const msg = err.response?.data?.message || "Failed to update vehicle.";
-      alert(msg);
+      setErrors({ general: msg });
     } finally {
       setIsSubmitting(false);
     }
@@ -352,6 +357,15 @@ export default function Vehicles() {
               type="button"
               variant="outline"
               onClick={() => {
+                const vBrandOptions = vehicle.type === "Motorcycle"
+                  ? (vehicleOptions?.motorcycles || [])
+                  : (vehicleOptions?.cars || []);
+                const vBrandNames = vBrandOptions.map((b) => b.brand);
+                const vBrandEntry = vBrandOptions.find(
+                  (b) => b.brand.toLowerCase() === vehicle.brand.toLowerCase()
+                );
+                const vModelNames = vBrandEntry?.models || [];
+
                 setSelectedVehicle(vehicle);
                 setFormData({
                   type: vehicle.type,
@@ -363,8 +377,10 @@ export default function Vehicles() {
                   photo: vehicle.photo || "",
                   declaration: true,
                 });
-                setIsOtherBrand(false);
-                setIsOtherModel(false);
+                setIsOtherBrand(!!vehicle.brand && !vBrandNames.includes(vehicle.brand));
+                setIsOtherModel(!!vehicle.model && !vModelNames.includes(vehicle.model));
+                setIsOtherColor(!!vehicle.color && !activeColorNames.includes(vehicle.color));
+                setErrors({});
                 setIsEditOpen(true);
               }}
               className="flex-1 h-9 rounded-xl border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 cursor-pointer"
@@ -952,18 +968,21 @@ export default function Vehicles() {
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Color <span className="text-red-500">*</span>
                   </Label>
-                  {!activeColorNames.includes(formData.color) && formData.color.trim() !== "" ? (
+                  {isOtherColor ? (
                     <div className="relative">
                       <Input
                         autoFocus
                         placeholder="Type custom color"
-                        value={formData.color === "__other__" ? "" : formData.color}
+                        value={formData.color}
                         onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                         className="h-11 rounded-xl text-xs pr-16"
                       />
                       <button
                         type="button"
-                        onClick={() => setFormData({ ...formData, color: "" })}
+                        onClick={() => {
+                          setIsOtherColor(false);
+                          setFormData({ ...formData, color: "" });
+                        }}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
                       >
                         ← Back
@@ -974,8 +993,10 @@ export default function Vehicles() {
                       value={activeColorNames.includes(formData.color) ? formData.color : ""}
                       onChange={(val) => {
                         if (val === "Other") {
-                          setFormData({ ...formData, color: "__other__" }); // triggers input mode
+                          setIsOtherColor(true);
+                          setFormData({ ...formData, color: "" });
                         } else {
+                          setIsOtherColor(false);
                           setFormData({ ...formData, color: val });
                         }
                       }}
@@ -1067,6 +1088,13 @@ export default function Vehicles() {
               </p>
             </div>
 
+            {errors.general && (
+              <div className="mt-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 p-3 text-xs text-red-600 dark:text-red-400 flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{errors.general}</span>
+              </div>
+            )}
+
             <form onSubmit={handleEditSubmit} className="space-y-4 pt-4">
               {/* Vehicle Photo Upload / Change */}
               <div className="space-y-1.5">
@@ -1137,6 +1165,7 @@ export default function Vehicles() {
                     onChange={(e) => setFormData({ ...formData, plateNumber: e.target.value.toUpperCase() })}
                     className="h-11 rounded-xl text-xs uppercase"
                   />
+                  {errors.plateNumber && <p className="text-[10px] text-red-500">{errors.plateNumber}</p>}
                 </div>
 
                 {/* Brand */}
@@ -1182,8 +1211,10 @@ export default function Vehicles() {
                       ]}
                       placeholder="Select Brand"
                       searchPlaceholder="Search brand (e.g. Toyota, Honda)..."
+                      error={!!errors.brand}
                     />
                   )}
+                  {errors.brand && <p className="text-[10px] text-red-500">{errors.brand}</p>}
                 </div>
 
                 {/* Model */}
@@ -1228,25 +1259,30 @@ export default function Vehicles() {
                       placeholder={formData.brand ? "Select Model" : "Select Brand First"}
                       disabled={!formData.brand && !isOtherBrand}
                       searchPlaceholder="Search model (e.g. Vios, Civic)..."
+                      error={!!errors.model}
                     />
                   )}
+                  {errors.model && <p className="text-[10px] text-red-500">{errors.model}</p>}
                 </div>
 
                 {/* Color */}
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">Color</Label>
-                  {!activeColorNames.includes(formData.color) && formData.color.trim() !== "" ? (
+                  {isOtherColor ? (
                     <div className="relative">
                       <Input
                         autoFocus
                         placeholder="Type custom color"
-                        value={formData.color === "__other__" ? "" : formData.color}
+                        value={formData.color}
                         onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                         className="h-11 rounded-xl text-xs pr-16"
                       />
                       <button
                         type="button"
-                        onClick={() => setFormData({ ...formData, color: "" })}
+                        onClick={() => {
+                          setIsOtherColor(false);
+                          setFormData({ ...formData, color: "" });
+                        }}
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
                       >
                         ← Back
@@ -1257,8 +1293,10 @@ export default function Vehicles() {
                       value={activeColorNames.includes(formData.color) ? formData.color : ""}
                       onChange={(val) => {
                         if (val === "Other") {
-                          setFormData({ ...formData, color: "__other__" });
+                          setIsOtherColor(true);
+                          setFormData({ ...formData, color: "" });
                         } else {
+                          setIsOtherColor(false);
                           setFormData({ ...formData, color: val });
                         }
                       }}
@@ -1269,8 +1307,10 @@ export default function Vehicles() {
                       placeholder="Select Color"
                       isColorSelect={true}
                       searchPlaceholder="Search color..."
+                      error={!!errors.color}
                     />
                   )}
+                  {errors.color && <p className="text-[10px] text-red-500">{errors.color}</p>}
                 </div>
 
                 {/* Year */}
@@ -1282,7 +1322,9 @@ export default function Vehicles() {
                     options={activeYearNames.map((y) => ({ value: y, label: y }))}
                     placeholder="Select Year"
                     searchPlaceholder="Search year (e.g. 2024)..."
+                    error={!!errors.year}
                   />
+                  {errors.year && <p className="text-[10px] text-red-500">{errors.year}</p>}
                 </div>
               </div>
 

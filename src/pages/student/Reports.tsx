@@ -79,7 +79,7 @@ export default function Reports() {
             minute: "2-digit",
           }),
           status: r.status === "Reviewed" ? "Resolved" : r.status === "Rejected" ? "Closed" : "In Progress",
-          image: r.evidenceImage || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=500",
+          image: r.evidenceImage || "",
           description: r.description,
         }));
         setIncidents(mapped);
@@ -131,6 +131,7 @@ export default function Reports() {
 
   const [isOtherBrand, setIsOtherBrand] = useState(false);
   const [isOtherModel, setIsOtherModel] = useState(false);
+  const [isOtherColor, setIsOtherColor] = useState(false);
 
   const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
 
@@ -281,6 +282,7 @@ export default function Reports() {
         });
         setIsOtherBrand(false);
         setIsOtherModel(false);
+        setIsOtherColor(false);
         setIsSuccessOpen(true);
         setFormErrors({});
       }
@@ -304,7 +306,7 @@ export default function Reports() {
         type="file"
         ref={fileInputRef}
         onChange={handleFileChange}
-        accept="image/png, image/jpeg, application/pdf"
+        accept="image/png, image/jpeg, image/webp"
         className="hidden"
       />
 
@@ -431,11 +433,17 @@ export default function Reports() {
                     className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-all cursor-pointer group"
                   >
                   <div className="flex items-center gap-3.5">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="h-14 w-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                    />
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.title}
+                        className="h-14 w-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      />
+                    ) : (
+                      <div className="h-14 w-16 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
+                        <FileText className="h-5 w-5" />
+                      </div>
+                    )}
                     <div>
                       <h4 className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm group-hover:text-[#0053CC] dark:group-hover:text-blue-400 transition-colors">
                         {item.title}
@@ -511,11 +519,17 @@ export default function Reports() {
                     className="flex items-center justify-between p-4 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all cursor-pointer shadow-xs group"
                   >
                     <div className="flex items-center gap-4">
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        className="h-14 w-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
-                      />
+                      {item.image ? (
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="h-14 w-16 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                        />
+                      ) : (
+                        <div className="h-14 w-16 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 shrink-0">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                      )}
                       <div>
                         <h4 className="font-bold text-slate-900 dark:text-white text-sm group-hover:text-[#0053CC] dark:group-hover:text-blue-400 transition-colors">
                           {item.title}
@@ -622,33 +636,48 @@ export default function Reports() {
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Brand<span className="text-red-500 ml-0.5">*</span>
                   </Label>
-                  <CustomSelect
-                    value={isOtherBrand ? "Other" : (activeBrandNames.includes(formData.brand) ? formData.brand : (formData.brand ? "Other" : ""))}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setIsOtherBrand(true);
-                        setFormData({ ...formData, brand: "", model: "" });
-                      } else {
-                        setIsOtherBrand(false);
-                        setFormData({ ...formData, brand: val, model: "" });
-                      }
-                      setIsOtherModel(false);
-                    }}
-                    options={[
-                      ...activeBrandNames.map((b) => ({ value: b, label: b })),
-                      { value: "Other", label: "Other (Custom Brand)", isSpecial: true },
-                    ]}
-                    placeholder="Select Brand"
-                    searchPlaceholder="Search brand (e.g. Toyota, Honda)..."
-                    className="h-10"
-                    error={!!formErrors.brand}
-                  />
-                  {isOtherBrand && (
-                    <Input
-                      placeholder="Type custom brand"
-                      value={formData.brand}
-                      onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                      className="h-10 rounded-xl text-xs mt-1"
+                  {isOtherBrand ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom brand"
+                        value={formData.brand}
+                        onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
+                        className="h-10 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtherBrand(false);
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, brand: "", model: "" });
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeBrandNames.includes(formData.brand) ? formData.brand : (formData.brand ? "Other" : "")}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setIsOtherBrand(true);
+                          setFormData({ ...formData, brand: "", model: "" });
+                        } else {
+                          setIsOtherBrand(false);
+                          setFormData({ ...formData, brand: val, model: "" });
+                        }
+                        setIsOtherModel(false);
+                      }}
+                      options={[
+                        ...activeBrandNames.map((b) => ({ value: b, label: b })),
+                        { value: "Other", label: "Other (Custom Brand)", isSpecial: true },
+                      ]}
+                      placeholder="Select Brand"
+                      searchPlaceholder="Search brand (e.g. Toyota, Honda)..."
+                      className="h-10"
+                      error={!!formErrors.brand}
                     />
                   )}
                   {formErrors.brand && <span className="text-[10px] text-red-500 font-medium">{formErrors.brand}</span>}
@@ -659,33 +688,47 @@ export default function Reports() {
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Model<span className="text-red-500 ml-0.5">*</span>
                   </Label>
-                  <CustomSelect
-                    value={isOtherModel ? "Other" : (activeModelNames.includes(formData.model) ? formData.model : (formData.model ? "Other" : ""))}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setIsOtherModel(true);
-                        setFormData({ ...formData, model: "" });
-                      } else {
-                        setIsOtherModel(false);
-                        setFormData({ ...formData, model: val });
-                      }
-                    }}
-                    options={[
-                      ...activeModelNames.map((m) => ({ value: m, label: m })),
-                      { value: "Other", label: "Other (Custom Model)", isSpecial: true },
-                    ]}
-                    placeholder={formData.brand ? "Select Model" : "Select Brand First"}
-                    disabled={!formData.brand && !isOtherBrand}
-                    searchPlaceholder="Search model (e.g. Vios, Civic)..."
-                    className="h-10"
-                    error={!!formErrors.model}
-                  />
-                  {isOtherModel && (
-                    <Input
-                      placeholder="Type custom model"
-                      value={formData.model}
-                      onChange={(e) => setFormData({ ...formData, model: e.target.value })}
-                      className="h-10 rounded-xl text-xs mt-1"
+                  {isOtherModel ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom model"
+                        value={formData.model}
+                        onChange={(e) => setFormData({ ...formData, model: e.target.value })}
+                        className="h-10 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, model: "" });
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeModelNames.includes(formData.model) ? formData.model : (formData.model ? "Other" : "")}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setIsOtherModel(true);
+                          setFormData({ ...formData, model: "" });
+                        } else {
+                          setIsOtherModel(false);
+                          setFormData({ ...formData, model: val });
+                        }
+                      }}
+                      options={[
+                        ...activeModelNames.map((m) => ({ value: m, label: m })),
+                        { value: "Other", label: "Other (Custom Model)", isSpecial: true },
+                      ]}
+                      placeholder={formData.brand ? "Select Model" : "Select Brand First"}
+                      disabled={!formData.brand && !isOtherBrand}
+                      searchPlaceholder="Search model (e.g. Vios, Civic)..."
+                      className="h-10"
+                      error={!!formErrors.model}
                     />
                   )}
                   {formErrors.model && <span className="text-[10px] text-red-500 font-medium">{formErrors.model}</span>}
@@ -696,31 +739,47 @@ export default function Reports() {
                   <Label className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                     Color<span className="text-red-500 ml-0.5">*</span>
                   </Label>
-                  <CustomSelect
-                    value={activeColorNames.includes(formData.color) ? formData.color : (formData.color ? "Other" : "")}
-                    onChange={(val) => {
-                      if (val === "Other") {
-                        setFormData({ ...formData, color: "" });
-                      } else {
-                        setFormData({ ...formData, color: val });
-                      }
-                    }}
-                    options={[
-                      ...activeColorNames.map((c) => ({ value: c, label: c })),
-                      { value: "Other", label: "Other (Custom Color)", isSpecial: true },
-                    ]}
-                    placeholder="Select Color"
-                    isColorSelect={true}
-                    searchPlaceholder="Search color..."
-                    className="h-10"
-                    error={!!formErrors.color}
-                  />
-                  {(!activeColorNames.includes(formData.color) || formData.color === "") && (
-                    <Input
-                      placeholder="Type custom color"
-                      value={formData.color}
-                      onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                      className="h-10 rounded-xl text-xs mt-1"
+                  {isOtherColor ? (
+                    <div className="relative">
+                      <Input
+                        autoFocus
+                        placeholder="Type custom color"
+                        value={formData.color}
+                        onChange={(e) => setFormData({ ...formData, color: e.target.value })}
+                        className="h-10 rounded-xl text-xs pr-16"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOtherColor(false);
+                          setFormData({ ...formData, color: "" });
+                        }}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        ← Back
+                      </button>
+                    </div>
+                  ) : (
+                    <CustomSelect
+                      value={activeColorNames.includes(formData.color) ? formData.color : (formData.color ? "Other" : "")}
+                      onChange={(val) => {
+                        if (val === "Other") {
+                          setIsOtherColor(true);
+                          setFormData({ ...formData, color: "" });
+                        } else {
+                          setIsOtherColor(false);
+                          setFormData({ ...formData, color: val });
+                        }
+                      }}
+                      options={[
+                        ...activeColorNames.map((c) => ({ value: c, label: c })),
+                        { value: "Other", label: "Other (Custom Color)", isSpecial: true },
+                      ]}
+                      placeholder="Select Color"
+                      isColorSelect={true}
+                      searchPlaceholder="Search color..."
+                      className="h-10"
+                      error={!!formErrors.color}
                     />
                   )}
                   {formErrors.color && <span className="text-[10px] text-red-500 font-medium">{formErrors.color}</span>}
@@ -821,7 +880,7 @@ export default function Reports() {
                         Click to upload or drag photo here
                       </p>
                       <p className="text-[10px] text-slate-400 mt-0.5">
-                        PNG, JPG or PDF formats accepted (Max 10MB)
+                        PNG, JPG or WebP formats accepted (Max 10MB)
                       </p>
                     </div>
                   )}
@@ -918,11 +977,18 @@ export default function Reports() {
             </div>
 
             {/* Evidence Image */}
-            <img
-              src={selectedIncident.image}
-              alt="Evidence"
-              className="w-full h-48 rounded-2xl object-cover border border-slate-200 dark:border-slate-800"
-            />
+            {selectedIncident.image ? (
+              <img
+                src={selectedIncident.image}
+                alt="Evidence"
+                className="w-full h-48 rounded-2xl object-cover border border-slate-200 dark:border-slate-800"
+              />
+            ) : (
+              <div className="w-full h-36 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 flex flex-col items-center justify-center text-slate-400 gap-1.5">
+                <FileText className="h-6 w-6" />
+                <span className="text-xs font-medium">No photo evidence attached</span>
+              </div>
+            )}
 
             {/* Title & Report ID */}
             <div className="flex items-start justify-between">
@@ -952,10 +1018,30 @@ export default function Reports() {
             </div>
 
             {/* Notice Box */}
-            <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900/40 text-blue-700 dark:text-blue-300 text-xs">
-              <Info className="h-4 w-4 shrink-0 text-[#0053CC] dark:text-blue-400" />
+            <div
+              className={`flex items-center gap-2.5 p-3 rounded-2xl border text-xs ${
+                selectedIncident.status === "Resolved"
+                  ? "bg-emerald-50/70 dark:bg-emerald-950/40 border-emerald-200/60 dark:border-emerald-900/40 text-emerald-700 dark:text-emerald-300"
+                  : selectedIncident.status === "Closed"
+                  ? "bg-slate-100/80 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                  : "bg-blue-50/70 dark:bg-blue-950/40 border-blue-200/60 dark:border-blue-900/40 text-blue-700 dark:text-blue-300"
+              }`}
+            >
+              <Info
+                className={`h-4 w-4 shrink-0 ${
+                  selectedIncident.status === "Resolved"
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : selectedIncident.status === "Closed"
+                    ? "text-slate-500 dark:text-slate-400"
+                    : "text-[#0053CC] dark:text-blue-400"
+                }`}
+              />
               <p className="text-[11px] leading-tight font-medium">
-                This incident is currently under review. We&apos;ll update you once there&apos;s a new status.
+                {selectedIncident.status === "Resolved"
+                  ? "This incident report has been reviewed and verified by campus administration."
+                  : selectedIncident.status === "Closed"
+                  ? "This incident report has been reviewed and closed by campus administration."
+                  : "This incident is currently under review. We'll update you once there's a new status."}
               </p>
             </div>
 

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Calendar,
   Clock,
-  Sparkles,
+  TrendingUp,
   Loader2,
   RefreshCw,
   Info,
@@ -38,6 +38,7 @@ import {
   UtilizationProgressBar,
   PredictionErrorAlert,
 } from "./PredictionUI";
+import { ManilaDatePicker, ManilaTimePicker } from "./DateTimePickers";
 
 export function StudentPredictionPanel() {
   const navigate = useNavigate();
@@ -141,7 +142,7 @@ export function StudentPredictionPanel() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#0053CC] dark:text-blue-400 shrink-0" />
+            <TrendingUp className="h-4 w-4 text-[#0053CC] dark:text-blue-400 shrink-0" />
             <h2
               id="student-forecast-heading"
               className="font-poppins text-sm sm:text-base font-bold text-slate-900 dark:text-white"
@@ -154,8 +155,8 @@ export function StudentPredictionPanel() {
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-center rounded-full border border-blue-200 dark:border-blue-900/70 bg-blue-50 dark:bg-blue-950/50 px-3 py-1 text-[11px] font-semibold text-[#0053CC] dark:text-blue-300">
-          <Clock className="h-3.5 w-3.5 shrink-0" />
+        <span className="inline-flex items-center gap-1.5 self-start sm:self-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <Clock className="h-3.5 w-3.5 text-[#0053CC] dark:text-blue-400 shrink-0" />
           <span>{MANILA_TIMEZONE_LABEL}</span>
         </span>
       </div>
@@ -175,19 +176,14 @@ export function StudentPredictionPanel() {
             >
               Target Arrival Date
             </label>
-            <div className="relative">
-              <Calendar className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#0053CC] dark:text-blue-400" />
-              <input
-                id="student-forecast-date"
-                type="date"
-                min={minDateKey}
-                max={maxDateKey}
-                value={targetDate}
-                onChange={(e) => setTargetDate(e.target.value)}
-                aria-describedby="student-forecast-horizon-hint"
-                className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-[#0053CC] focus:ring-2 focus:ring-[#0053CC]/15"
-              />
-            </div>
+            <ManilaDatePicker
+              id="student-forecast-date"
+              value={targetDate}
+              min={minDateKey}
+              max={maxDateKey}
+              onChange={setTargetDate}
+              ariaDescribedBy="student-forecast-horizon-hint"
+            />
           </div>
 
           {/* Time Input */}
@@ -198,16 +194,11 @@ export function StudentPredictionPanel() {
             >
               Target Time (Manila)
             </label>
-            <div className="relative">
-              <Clock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#0053CC] dark:text-blue-400" />
-              <input
-                id="student-forecast-time"
-                type="time"
-                value={targetTime}
-                onChange={(e) => setTargetTime(e.target.value)}
-                className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-[#0053CC] focus:ring-2 focus:ring-[#0053CC]/15"
-              />
-            </div>
+            <ManilaTimePicker
+              id="student-forecast-time"
+              value={targetTime}
+              onChange={setTargetTime}
+            />
           </div>
 
           {/* Vehicle Category Toggle */}
@@ -218,7 +209,7 @@ export function StudentPredictionPanel() {
             <div
               role="group"
               aria-label="Select vehicle category"
-              className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1"
+              className="grid grid-cols-3 gap-1.5 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1"
             >
               {VEHICLE_CATEGORY_OPTIONS.map((option) => {
                 const active = vehicleType === option.value;
@@ -276,7 +267,7 @@ export function StudentPredictionPanel() {
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <TrendingUp className="h-3.5 w-3.5" />
                   <span>Generate Forecast</span>
                 </>
               )}
@@ -361,7 +352,7 @@ export function StudentPredictionPanel() {
 
               <div className="text-left sm:text-right text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5 shrink-0">
                 <p className="font-bold text-slate-900 dark:text-white">
-                  {prediction.dayOfWeek} • {formatManilaRequestedDateTime(prediction.requestedTime)}
+                  {prediction.dayOfWeek}, {formatManilaRequestedDateTime(prediction.requestedTime)}
                 </p>
                 <p className="text-slate-500 dark:text-slate-400">
                   Hourly bucket: <span className="font-semibold">{prediction.predictionBucket}</span> ({prediction.timezone})
