@@ -199,7 +199,9 @@ export default function Profile() {
           const compressedBase64 = canvas.toDataURL("image/jpeg", 0.85);
 
           setEditForm((prev) => ({ ...prev, avatar: compressedBase64 }));
-          setProfileData((prev) => ({ ...prev, avatar: compressedBase64 }));
+          if (viewState === "main") {
+            setViewState("edit-profile");
+          }
         }
       };
       img.src = event.target?.result as string;
@@ -281,7 +283,7 @@ export default function Profile() {
           firstName: res.user.firstName,
           lastName: res.user.lastName,
           fullName: updatedFullName,
-          phoneNumber: res.user.phone || "",
+          phoneNumber: extractPhDigits(res.user.phone),
           avatar: res.user.avatar || null,
         }));
 
@@ -414,7 +416,15 @@ export default function Profile() {
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {profileData.campus}
                 </p>
-                <span className="inline-block mt-2 px-3 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">
+                <span
+                  className={`inline-block mt-2 px-3 py-0.5 rounded-full font-bold text-[10px] ${
+                    profileData.accountStatus === "Active"
+                      ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400"
+                      : profileData.accountStatus === "Suspended" || profileData.accountStatus === "Locked"
+                      ? "bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400"
+                      : "bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400"
+                  }`}
+                >
                   {profileData.accountStatus}
                 </span>
               </div>
@@ -428,7 +438,15 @@ export default function Profile() {
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setViewState("edit-profile")}
+                  onClick={() => {
+                    setEditForm({
+                      ...profileData,
+                      phoneNumber: extractPhDigits(profileData.phoneNumber),
+                      avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                    });
+                    setPhoneError(null);
+                    setViewState("edit-profile");
+                  }}
                   className="flex items-center gap-1.5 text-xs font-semibold text-[#0053CC] dark:text-blue-400 hover:underline cursor-pointer"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
@@ -483,11 +501,11 @@ export default function Profile() {
                   </div>
                 </div>
 
-                {/* Last Password Update */}
+                {/* Last Account Update */}
                 <div className="flex items-center gap-4 p-4">
                   <Lock className="h-5 w-5 text-slate-400 shrink-0" />
                   <div className="flex-1">
-                    <p className="text-[11px] text-slate-400 font-medium">Last Password Update</p>
+                    <p className="text-[11px] text-slate-400 font-medium">Last Account Update</p>
                     <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white">{profileData.lastPasswordUpdate}</p>
                   </div>
                 </div>
@@ -528,7 +546,15 @@ export default function Profile() {
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
               <button
                 type="button"
-                onClick={() => setViewState("main")}
+                onClick={() => {
+                  setEditForm({
+                    ...profileData,
+                    phoneNumber: extractPhDigits(profileData.phoneNumber),
+                    avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                  });
+                  setPhoneError(null);
+                  setViewState("main");
+                }}
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
                 title="Back to Profile"
               >
@@ -685,7 +711,15 @@ export default function Profile() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setViewState("main")}
+                  onClick={() => {
+                    setEditForm({
+                      ...profileData,
+                      phoneNumber: extractPhDigits(profileData.phoneNumber),
+                      avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                    });
+                    setPhoneError(null);
+                    setViewState("main");
+                  }}
                   className="h-11 px-6 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Cancel
@@ -712,7 +746,15 @@ export default function Profile() {
             <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
               <button
                 type="button"
-                onClick={() => setViewState("main")}
+                onClick={() => {
+                  setEditForm({
+                    ...profileData,
+                    phoneNumber: extractPhDigits(profileData.phoneNumber),
+                    avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                  });
+                  setPhoneError(null);
+                  setViewState("main");
+                }}
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
                 title="Back to Profile"
               >
