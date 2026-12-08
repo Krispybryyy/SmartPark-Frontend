@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import { Search, Filter, ChevronDown, Download, Loader2, AlertCircle } from "lucide-react";
+import { Search, Filter, ChevronDown, FileSpreadsheet, Loader2, AlertCircle } from "lucide-react";
 import { GuardHeader } from "@/components/GuardHeader";
 import { GuardNav } from "@/components/GuardNav";
-import { getGuardMonitoring, exportGuardMonitoringCsv, type MonitoringRecord } from "@/api/guardApi";
+import { getGuardMonitoring, type MonitoringRecord } from "@/api/guardApi";
+import { exportGuardMonitoringToExcel } from "@/lib/exportGuardExcel";
 
 export default function GateMonitoring() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -87,31 +88,50 @@ export default function GateMonitoring() {
     setCurrentPage(1);
   };
 
-  // Export CSV Report from server with database-level filtering and UTF-8 BOM
+  // Export Styled Excel Report (.xlsx) with all matching filtered records
   const handleExportReport = async () => {
     try {
       setIsExporting(true);
-      const blob = await exportGuardMonitoringCsv({
+      setError(null);
+
+      const allRecords: MonitoringRecord[] = [];
+      let pageNum = 1;
+      let totalPagesToFetch = 1;
+      let latestMetrics = { entriesToday: 0, exitsToday: 0, currentlyInside: 0 };
+
+      do {
+        const res = await getGuardMonitoring({
+          tab: activeTab,
+          search: searchQuery,
+          vehicleType: selectedFilter,
+          date: selectedDate,
+          page: pageNum,
+          limit: 100,
+        });
+
+        if (!res.success) {
+          throw new Error("Failed to fetch monitoring records for export.");
+        }
+
+        if (res.metrics) {
+          latestMetrics = res.metrics;
+        }
+        if (Array.isArray(res.records)) {
+          allRecords.push(...res.records);
+        }
+        totalPagesToFetch = res.pagination?.totalPages || 1;
+        pageNum += 1;
+      } while (pageNum <= totalPagesToFetch);
+
+      await exportGuardMonitoringToExcel(allRecords, latestMetrics, {
         tab: activeTab,
-        search: searchQuery,
         vehicleType: selectedFilter,
         date: selectedDate,
+        search: searchQuery,
       });
-
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute(
-        "download",
-        `GateMonitoring_${activeTab}_${new Date().toISOString().split("T")[0]}.csv`
-      );
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Failed to export gate monitoring report:", err);
-      alert("Failed to export report from server. Please try again.");
+      setError("Failed to export Excel report. Please try again.");
     } finally {
       setIsExporting(false);
     }
@@ -148,11 +168,11 @@ export default function GateMonitoring() {
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs self-start sm:self-auto disabled:opacity-50"
               >
                 {isExporting ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#0053CC]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
                 ) : (
-                  <Download className="h-4 w-4 text-slate-400" />
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
                 )}
-                <span>{isExporting ? "Exporting..." : "Export Report"}</span>
+                <span>{isExporting ? "Exporting..." : "Export Excel"}</span>
               </button>
             </div>
 
