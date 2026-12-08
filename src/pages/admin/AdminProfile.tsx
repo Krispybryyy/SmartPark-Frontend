@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Camera, Edit2, AlertCircle, Shield, ShieldCheck, User as UserIcon } from "lucide-react";
+import { Camera, Edit2, AlertCircle, Shield, ShieldCheck } from "lucide-react";
 import { AdminLayout } from "@/components/AdminLayout";
+import { UserAvatar, isCustomAvatar } from "@/components/UserAvatar";
 import { getCurrentUser, updateUserProfile, type User } from "@/pages/auth/api/authApi";
 
 // Helper to format createdAt date as exact date (e.g., "November 23, 2026")
@@ -53,8 +54,7 @@ const extractPhDigits = (phoneStr?: string | null): string => {
   return clean.slice(0, 10);
 };
 
-export const isCustomAvatar = (avatar?: string | null) =>
-  Boolean(avatar && !avatar.includes("unsplash.com") && avatar.trim() !== "");
+// isCustomAvatar imported from @/components/UserAvatar
 
 export default function AdminProfile() {
   const navigate = useNavigate();
@@ -378,23 +378,13 @@ export default function AdminProfile() {
               />
 
               <div className="relative group">
-                {isCustomAvatar(formData.avatar) ? (
-                  <img
-                    src={formData.avatar}
-                    alt={`${formData.firstName} ${formData.lastName}`}
-                    onClick={() => fileInputRef.current?.click()}
-                    title="Click to change profile picture"
-                    className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover border-2 border-white dark:border-slate-700 shadow-xs cursor-pointer hover:opacity-90 transition-opacity"
-                  />
-                ) : (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    title="Click to upload profile picture"
-                    className="h-16 w-16 sm:h-20 sm:w-20 rounded-full flex items-center justify-center bg-blue-100 dark:bg-blue-950/60 text-[#0053CC] dark:text-blue-400 border-2 border-white dark:border-slate-700 shadow-xs cursor-pointer hover:opacity-90 transition-opacity"
-                  >
-                    <UserIcon className="h-8 w-8 sm:h-10 sm:w-10 text-[#0053CC] dark:text-blue-400" />
-                  </div>
-                )}
+                <UserAvatar
+                  src={formData.avatar}
+                  alt={`${formData.firstName} ${formData.lastName}`}
+                  onClick={() => fileInputRef.current?.click()}
+                  title={isCustomAvatar(formData.avatar) ? "Click to change profile picture" : "Click to upload profile picture"}
+                  className="h-16 w-16 sm:h-20 sm:w-20 rounded-full border-2 border-white dark:border-slate-700 shadow-xs cursor-pointer hover:opacity-90 transition-opacity"
+                />
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}

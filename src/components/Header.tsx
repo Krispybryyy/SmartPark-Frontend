@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { LogOut, Sun, Moon } from "lucide-react";
 import { logoutUserServer, logoutUser } from "@/pages/auth/api/authApi";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/UserAvatar";
 import logo from "@/assets/smartpark - favicon.svg";
 
 interface UserProfile {
@@ -13,8 +14,6 @@ interface UserProfile {
   avatar?: string | null;
   createdAt?: string | Date;
 }
-
-const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150";
 
 export function Header({ currentUser }: { currentUser?: UserProfile | null }) {
   const [showDropdown, setShowDropdown] = useState(false);
@@ -142,13 +141,10 @@ export function Header({ currentUser }: { currentUser?: UserProfile | null }) {
               onClick={() => setShowDropdown(!showDropdown)}
               className="h-9 w-9 cursor-pointer overflow-hidden rounded-full border border-slate-200 dark:border-slate-700 bg-slate-300 transition-all hover:ring-2 hover:ring-slate-300 dark:hover:ring-slate-700 focus:outline-none"
             >
-              <img
-                src={user?.avatar || DEFAULT_AVATAR}
+              <UserAvatar
+                src={user?.avatar}
                 alt="Profile"
-                className="h-full w-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
-                }}
+                className="h-full w-full"
               />
             </button>
 

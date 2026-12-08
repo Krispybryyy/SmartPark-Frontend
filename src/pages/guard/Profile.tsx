@@ -4,6 +4,7 @@ import { Camera, Edit3, CheckCircle2, AlertCircle } from "lucide-react";
 import { GuardHeader } from "@/components/GuardHeader";
 import { GuardNav } from "@/components/GuardNav";
 import { getCurrentUser, updateUserProfile, type User } from "@/pages/auth/api/authApi";
+import { UserAvatar, isCustomAvatar } from "@/components/UserAvatar";
 
 // Helper to format createdAt date
 const formatCreatedAt = (date: string | Date | undefined): string => {
@@ -28,9 +29,6 @@ const extractPhDigits = (phoneStr?: string | null): string => {
   return clean.slice(0, 10);
 };
 
-const DEFAULT_AVATAR =
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150";
-
 export default function GuardProfile() {
   const navigate = useNavigate();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -45,7 +43,7 @@ export default function GuardProfile() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
-  const [profileImage, setProfileImage] = useState<string>(DEFAULT_AVATAR);
+  const [profileImage, setProfileImage] = useState<string>("");
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -93,7 +91,7 @@ export default function GuardProfile() {
       setFirstName(currentUser.firstName || "");
       setLastName(currentUser.lastName || "");
       setPhone(extractPhDigits(currentUser.phone));
-      setProfileImage(currentUser.avatar || DEFAULT_AVATAR);
+      setProfileImage(isCustomAvatar(currentUser.avatar) ? currentUser.avatar! : "");
     }
   }, [currentUser]);
 
@@ -165,7 +163,7 @@ export default function GuardProfile() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         phone: phone.trim() ? `0${phone.trim()}` : null,
-        avatar: profileImage === DEFAULT_AVATAR ? null : profileImage,
+        avatar: isCustomAvatar(profileImage) ? profileImage : null,
       });
       if (response.token) {
         localStorage.setItem("token", response.token);
@@ -214,11 +212,10 @@ export default function GuardProfile() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 p-6 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-4">
                   <div className="relative">
-                    <img
+                    <UserAvatar
                       src={profileImage}
                       alt={`${currentUser?.firstName || "Guard"} ${currentUser?.lastName || ""}`}
-                      className="h-20 w-20 rounded-2xl object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs"
-                      onError={(e) => { (e.target as HTMLImageElement).src = DEFAULT_AVATAR; }}
+                      className="h-20 w-20 rounded-2xl border-2 border-slate-200 dark:border-slate-700 shadow-xs"
                     />
                     
                     {/* Hidden File Input */}
@@ -245,10 +242,10 @@ export default function GuardProfile() {
                     </h1>
                     <div className="flex items-center gap-2.5 mt-0.5">
                       <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">Guard</p>
-                      {profileImage && profileImage !== DEFAULT_AVATAR && (
+                      {isCustomAvatar(profileImage) && (
                         <button
                           type="button"
-                          onClick={() => setProfileImage(DEFAULT_AVATAR)}
+                          onClick={() => setProfileImage("")}
                           className="text-[11px] font-semibold text-rose-500 hover:text-rose-600 underline cursor-pointer"
                         >
                           Remove Photo

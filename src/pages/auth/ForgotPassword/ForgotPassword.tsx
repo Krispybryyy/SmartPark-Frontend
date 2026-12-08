@@ -214,7 +214,7 @@ export default function ForgotPassword() {
           <div className="space-y-6">
             {/* 6 OTP Boxes */}
             <div 
-              className="flex justify-between gap-2 sm:gap-3 my-4"
+              className="grid grid-cols-6 gap-1.5 sm:gap-3 w-full max-w-[360px] mx-auto my-4"
               onPaste={handlePaste}
             >
               {otp.map((digit, idx) => (
@@ -222,11 +222,13 @@ export default function ForgotPassword() {
                   key={idx}
                   ref={(el) => { inputRefs.current[idx] = el; }}
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleOtpChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
-                  className={`h-14 w-12 sm:w-14 text-center text-lg sm:text-xl font-bold rounded-xl border transition-all focus:outline-none ${
+                  className={`h-11 sm:h-14 w-full min-w-0 text-center text-lg sm:text-xl font-bold rounded-xl border transition-all focus:outline-none ${
                     otpStatus === "invalid"
                       ? "border-red-400 bg-red-50 dark:bg-red-950/20 text-red-600 focus:ring-2 focus:ring-red-400"
                       : otpStatus === "expired"

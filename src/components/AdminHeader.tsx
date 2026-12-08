@@ -1,9 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
-import { Bell, Menu, Clock, Calendar, Sun, Moon, User as UserIcon } from "lucide-react";
+import { Bell, Menu, Clock, Calendar, Sun, Moon } from "lucide-react";
 import logo from "@/assets/smartpark - favicon.svg";
 import { useState, useEffect } from "react";
 import { getAdminNotifications } from "@/api/notificationApi";
 import AdminNotificationsDropdown from "@/pages/admin/AdminNotificationsDropdown";
+import { UserAvatar } from "@/components/UserAvatar";
 
 interface AdminHeaderProps {
   onToggleSidebar: () => void;
@@ -247,17 +248,11 @@ export function AdminHeader({ onToggleSidebar }: AdminHeaderProps) {
             }`}
           >
             <div className="relative">
-              {user?.avatar && !user.avatar.includes("unsplash.com") ? (
-                <img
-                  src={user.avatar}
-                  alt="Admin Profile"
-                  className="h-9 w-9 rounded-xl object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs group-hover:border-[#0053CC] transition-colors"
-                />
-              ) : (
-                <div className="h-9 w-9 rounded-xl bg-blue-100 dark:bg-blue-950/70 border-2 border-slate-200 dark:border-slate-700 shadow-xs flex items-center justify-center text-[#0053CC] dark:text-blue-400 group-hover:border-[#0053CC] transition-colors">
-                  <UserIcon className="h-4 w-4" />
-                </div>
-              )}
+              <UserAvatar
+                src={user?.avatar}
+                alt="Admin Profile"
+                className="h-9 w-9 rounded-xl border-2 border-slate-200 dark:border-slate-700 shadow-xs group-hover:border-[#0053CC] transition-colors"
+              />
               <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ${roleDisplay.dotClass} border-2 border-white dark:border-slate-900`}></span>
             </div>
 

@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Search, History, Loader2 } from "lucide-react";
+import { Search, History, Loader2, FileSpreadsheet } from "lucide-react";
 import { AdminLayout } from "@/components/AdminLayout";
 import {
   getAdminAccessRecords,
   type AccessRecordItem,
   type AccessMetrics,
 } from "@/api/accessApi";
+import { exportAccessRecordsToExcel } from "@/lib/exportAccessExcel";
 
 export default function AccessRecords() {
   const [activeTab, setActiveTab] = useState("Entries");
@@ -24,6 +25,7 @@ export default function AccessRecords() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Debounce search input to avoid spamming the backend
@@ -66,6 +68,29 @@ export default function AccessRecords() {
     fetchRecords();
   }, [fetchRecords]);
 
+  const handleExportExcel = async () => {
+    try {
+      setIsExporting(true);
+      const data = await getAdminAccessRecords({
+        search: debouncedSearch,
+        tab: activeTab,
+        page: 1,
+        limit: Math.max(totalRecords, 10000),
+      });
+      if (data.success) {
+        await exportAccessRecordsToExcel(data.records, data.metrics, {
+          tab: activeTab,
+          search: debouncedSearch,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to export access records:", err);
+      setError("Failed to export access records. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const startRecord = totalRecords > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
   const endRecord = Math.min(currentPage * itemsPerPage, totalRecords);
 
@@ -81,13 +106,28 @@ export default function AccessRecords() {
             Review and manage parking access logs and real-time records.
           </p>
         </div>
-        <Link
-          to="/admin/access-records/history"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0053CC] px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors w-fit shadow-xs cursor-pointer"
-        >
-          <History className="h-4 w-4" />
-          <span>View All History</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={isExporting || isLoading}
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 transition-colors shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="h-4 w-4" />
+            )}
+            <span>{isExporting ? "Exporting..." : "Export Excel"}</span>
+          </button>
+          <Link
+            to="/admin/access-records/history"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0053CC] px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 transition-colors w-fit shadow-xs cursor-pointer"
+          >
+            <History className="h-4 w-4" />
+            <span>View All History</span>
+          </Link>
+        </div>
       </div>
 
       {/* Real-time Metric Cards Connected to Database */}

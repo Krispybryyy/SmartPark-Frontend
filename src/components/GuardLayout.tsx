@@ -8,6 +8,7 @@ import {
   LogOut 
 } from "lucide-react";
 import { GuardHeader } from "@/components/GuardHeader";
+import { UserAvatar } from "@/components/UserAvatar";
 
 export function GuardLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
@@ -46,10 +47,10 @@ export function GuardLayout({ children }: { children: React.ReactNode }) {
           <div className="space-y-6">
             {/* Guard Profile Card in Sidebar */}
             <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-              <img 
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150" 
+              <UserAvatar 
+                src={null} 
                 alt="James Santos" 
-                className="h-10 w-10 rounded-xl object-cover border border-slate-200 dark:border-slate-700"
+                className="h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-700"
               />
               <div>
                 <h4 className="font-poppins text-xs font-bold text-slate-900 dark:text-white">James Santos</h4>

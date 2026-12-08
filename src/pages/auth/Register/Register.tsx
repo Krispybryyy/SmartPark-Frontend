@@ -590,17 +590,19 @@ function Register() {
             )}
 
             {/* 6 Digit OTP Inputs */}
-            <div className="flex justify-center gap-2 sm:gap-3 my-4">
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-3 w-full max-w-[350px] mx-auto my-4">
               {otp.map((digit, index) => (
                 <input
                   key={index}
                   ref={(el) => { otpInputRefs.current[index] = el; }}
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleOtpChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
-                  className="h-12 w-11 sm:h-14 sm:w-12 rounded-xl border border-slate-300 dark:border-slate-700 text-center font-poppins text-xl font-bold text-slate-900 dark:text-white focus:border-[#0053CC] focus:outline-none focus:ring-2 focus:ring-[#0053CC]/20 bg-slate-50 dark:bg-slate-900 transition-colors"
+                  className="h-11 sm:h-14 w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 text-center font-poppins text-lg sm:text-xl font-bold text-slate-900 dark:text-white focus:border-[#0053CC] focus:outline-none focus:ring-2 focus:ring-[#0053CC]/20 bg-slate-50 dark:bg-slate-900 transition-colors"
                   disabled={isLoading}
                 />
               ))}

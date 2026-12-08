@@ -5,9 +5,7 @@ import { useState, useEffect } from "react";
 import type { User } from "@/pages/auth/api/authApi";
 import NotificationsDropdown from "@/pages/guard/NotificationsDropdown";
 import { getGuardNotifications } from "@/api/notificationApi";
-
-const DEFAULT_AVATAR =
-  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150";
+import { UserAvatar } from "@/components/UserAvatar";
 
 interface GuardHeaderProps {
   onToggleSidebar: () => void;
@@ -267,13 +265,10 @@ export function GuardHeader({ onToggleSidebar }: GuardHeaderProps) {
             }`}
           >
             <div className="relative">
-              <img
-                src={user?.avatar || DEFAULT_AVATAR}
+              <UserAvatar
+                src={user?.avatar}
                 alt="Guard Profile"
-                className="h-9 w-9 rounded-xl object-cover border-2 border-slate-200 dark:border-slate-700 shadow-xs group-hover:border-[#0053CC] transition-colors"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
-                }}
+                className="h-9 w-9 rounded-xl border-2 border-slate-200 dark:border-slate-700 shadow-xs group-hover:border-[#0053CC] transition-colors"
               />
               <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900"></span>
             </div>

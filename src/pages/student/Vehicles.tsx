@@ -38,6 +38,19 @@ import motorIcon from "@/assets/motor-icon.svg";
 
 export default function Vehicles() {
   const currentUser = JSON.parse(localStorage.getItem("user") || "null");
+  const VEHICLE_REGISTER_DRAFT_KEY = `smartpark_draft_register_vehicle_${currentUser?.id || "guest"}`;
+
+  const loadRegisterDraft = () => {
+    try {
+      const raw = localStorage.getItem(VEHICLE_REGISTER_DRAFT_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  };
+
+  const initialRegisterDraft = loadRegisterDraft();
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [vehicleOptions, setVehicleOptions] = useState<VehicleOptions | null>(null);
@@ -45,7 +58,7 @@ export default function Vehicles() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Modal States
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [isRegisterOpen, setIsRegisterOpen] = useState<boolean>(Boolean(initialRegisterDraft?.isOpen));
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeactivateOpen, setIsDeactivateOpen] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
@@ -72,20 +85,52 @@ export default function Vehicles() {
   const [selectedVehicle, setSelectedVehicle] = useState<Vehicle | null>(null);
 
   // Form Fields & Validation States
-  const [formData, setFormData] = useState({
-    type: "Car",
-    plateNumber: "",
-    brand: "",
-    model: "",
-    color: "",
-    year: "2024",
-    photo: "",
-    declaration: false,
+  const [formData, setFormData] = useState(() => {
+    const saved = initialRegisterDraft?.formData;
+    return {
+      type: saved?.type || "Car",
+      plateNumber: saved?.plateNumber || "",
+      brand: saved?.brand || "",
+      model: saved?.model || "",
+      color: saved?.color || "",
+      year: saved?.year || "2024",
+      photo: saved?.photo || "",
+      declaration: Boolean(saved?.declaration),
+    };
   });
 
-  const [isOtherBrand, setIsOtherBrand] = useState(false);
-  const [isOtherModel, setIsOtherModel] = useState(false);
-  const [isOtherColor, setIsOtherColor] = useState(false);
+  const [isOtherBrand, setIsOtherBrand] = useState<boolean>(Boolean(initialRegisterDraft?.isOtherBrand));
+  const [isOtherModel, setIsOtherModel] = useState<boolean>(Boolean(initialRegisterDraft?.isOtherModel));
+  const [isOtherColor, setIsOtherColor] = useState<boolean>(Boolean(initialRegisterDraft?.isOtherColor));
+
+  const saveRegisterDraft = (isOpen: boolean) => {
+    const payload = {
+      isOpen,
+      formData,
+      isOtherBrand,
+      isOtherModel,
+      isOtherColor,
+    };
+    try {
+      localStorage.setItem(VEHICLE_REGISTER_DRAFT_KEY, JSON.stringify(payload));
+    } catch {
+      try {
+        localStorage.setItem(
+          VEHICLE_REGISTER_DRAFT_KEY,
+          JSON.stringify({ ...payload, formData: { ...formData, photo: "" } })
+        );
+      } catch {
+        // Ignore storage errors if quota is completely full
+      }
+    }
+  };
+
+  // Persist Register Vehicle draft whenever the register modal is open
+  useEffect(() => {
+    if (isRegisterOpen) {
+      saveRegisterDraft(true);
+    }
+  }, [isRegisterOpen, formData, isOtherBrand, isOtherModel, isOtherColor]);
 
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
@@ -177,6 +222,42 @@ export default function Vehicles() {
     setErrors({});
   };
 
+  const clearRegisterDraft = () => {
+    try {
+      localStorage.removeItem(VEHICLE_REGISTER_DRAFT_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const openRegisterModal = () => {
+    const draft = loadRegisterDraft();
+    if (draft?.formData) {
+      setFormData({
+        type: draft.formData.type || "Car",
+        plateNumber: draft.formData.plateNumber || "",
+        brand: draft.formData.brand || "",
+        model: draft.formData.model || "",
+        color: draft.formData.color || "",
+        year: draft.formData.year || "2024",
+        photo: draft.formData.photo || "",
+        declaration: Boolean(draft.formData.declaration),
+      });
+      setIsOtherBrand(Boolean(draft.isOtherBrand));
+      setIsOtherModel(Boolean(draft.isOtherModel));
+      setIsOtherColor(Boolean(draft.isOtherColor));
+      setErrors({});
+    } else {
+      resetForm();
+    }
+    setIsRegisterOpen(true);
+  };
+
+  const closeRegisterModal = () => {
+    saveRegisterDraft(false);
+    setIsRegisterOpen(false);
+  };
+
   // Validate Form
   const validateForm = (requireDeclarationAndPhoto = true) => {
     const newErrors: { [key: string]: string } = {};
@@ -213,6 +294,7 @@ export default function Vehicles() {
       });
 
       setIsRegisterOpen(false);
+      clearRegisterDraft();
       resetForm();
       await fetchVehicles();
       setSuccessMessage(res.message || "Vehicle registered successfully! Awaiting administrator approval.");
@@ -251,6 +333,7 @@ export default function Vehicles() {
 
       setGateClaimData({ isOpen: false, plateNumber: "", gateOwner: "", message: "" });
       setIsRegisterOpen(false);
+      clearRegisterDraft();
       resetForm();
       await fetchVehicles();
       setSuccessMessage(res.message || "Matagumpay na na-link ang sasakyan sa iyong SmartPark account! Awaiting administrator approval.");
@@ -515,10 +598,7 @@ export default function Vehicles() {
 
           <Button
             type="button"
-            onClick={() => {
-              resetForm();
-              setIsRegisterOpen(true);
-            }}
+            onClick={openRegisterModal}
             className="h-11 rounded-xl bg-[#0053CC] hover:bg-[#0042A5] text-white font-semibold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-2 cursor-pointer"
           >
             <Plus className="h-4 w-4" /> Register New Vehicle
@@ -580,10 +660,7 @@ export default function Vehicles() {
             </p>
             <Button
               type="button"
-              onClick={() => {
-                resetForm();
-                setIsRegisterOpen(true);
-              }}
+              onClick={openRegisterModal}
               className="mt-6 h-11 px-6 rounded-xl bg-[#0053CC] hover:bg-[#0042A5] text-white font-semibold text-xs transition-all shadow-sm cursor-pointer"
             >
               Register Vehicle
@@ -1064,7 +1141,7 @@ export default function Vehicles() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setIsRegisterOpen(false)} 
+                  onClick={closeRegisterModal} 
                   className="w-full h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm font-semibold text-[#0053CC] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   Cancel

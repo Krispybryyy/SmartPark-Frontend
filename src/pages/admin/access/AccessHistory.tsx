@@ -8,12 +8,14 @@ import {
   User,
   ArrowLeft,
   Loader2,
+  FileSpreadsheet,
 } from "lucide-react";
 import { AdminLayout } from "@/components/AdminLayout";
 import {
   getAdminAccessHistory,
   type AccessHistoryItem,
 } from "@/api/accessApi";
+import { exportAccessHistoryToExcel } from "@/lib/exportAccessExcel";
 
 export default function AccessHistory() {
   const navigate = useNavigate();
@@ -40,6 +42,7 @@ export default function AccessHistory() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalRecords, setTotalRecords] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Debounce search query
@@ -98,6 +101,33 @@ export default function AccessHistory() {
     setIsSourceOpen(false);
   };
 
+  const handleExportExcel = async () => {
+    try {
+      setIsExporting(true);
+      const data = await getAdminAccessHistory({
+        search: debouncedSearch,
+        action: selectedAction,
+        source: selectedSource,
+        dateRange: selectedDateRange,
+        page: 1,
+        limit: Math.max(totalRecords, 10000),
+      });
+      if (data.success) {
+        await exportAccessHistoryToExcel(data.history, {
+          dateRange: selectedDateRange,
+          action: selectedAction,
+          source: selectedSource,
+          search: debouncedSearch,
+        });
+      }
+    } catch (err) {
+      console.error("Failed to export access history:", err);
+      setError("Failed to export access history. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const startRecord = totalRecords > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
   const endRecord = Math.min(currentPage * itemsPerPage, totalRecords);
 
@@ -105,22 +135,38 @@ export default function AccessHistory() {
     <AdminLayout>
       <div className="space-y-6">
         {/* Back Button & Header */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigate("/admin/access-records")}
+              className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div>
+              <h1 className="font-poppins text-xl font-bold text-[#0053CC] dark:text-blue-400">
+                Access History
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Detailed logs of campus vehicle entries, exits, and registration sources.
+              </p>
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={() => navigate("/admin/access-records")}
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
+            onClick={handleExportExcel}
+            disabled={isExporting || isLoading}
+            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-2.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 transition-colors w-fit shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <ArrowLeft className="h-4 w-4" />
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <FileSpreadsheet className="h-4 w-4" />
+            )}
+            <span>{isExporting ? "Exporting..." : "Export Excel"}</span>
           </button>
-          <div>
-            <h1 className="font-poppins text-xl font-bold text-[#0053CC] dark:text-blue-400">
-              Access History
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Review and manage complete gate access entry and exit history logs.
-            </p>
-          </div>
         </div>
 
         <div className="rounded-3xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 sm:p-8 shadow-xs space-y-6 transition-colors">

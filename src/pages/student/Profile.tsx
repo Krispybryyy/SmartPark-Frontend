@@ -21,8 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateUserProfile, changePassword, getCurrentUser, type User as ApiUser } from "@/pages/auth/api/authApi";
-
-const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300";
+import { UserAvatar, isCustomAvatar } from "@/components/UserAvatar";
 
 const formatTimestamp = (date: string | Date | undefined): string => {
   if (!date) return "Never";
@@ -82,7 +81,7 @@ export default function Profile() {
     accountStatus: currentUser?.accountStatus || "Active",
     yearRegistered: currentUser?.createdAt ? new Date(currentUser.createdAt).getFullYear().toString() : "2026",
     lastPasswordUpdate: currentUser?.updatedAt ? formatTimestamp(currentUser.updatedAt) : "Never",
-    avatar: currentUser?.avatar || DEFAULT_AVATAR
+    avatar: isCustomAvatar(currentUser?.avatar) ? currentUser!.avatar! : null
   });
 
   // Fetch fresh user data on mount
@@ -112,7 +111,7 @@ export default function Profile() {
             accountStatus: freshUser.accountStatus || "Active",
             yearRegistered: regYear,
             lastPasswordUpdate: lastUpdated,
-            avatar: freshUser.avatar || DEFAULT_AVATAR,
+            avatar: isCustomAvatar(freshUser.avatar) ? freshUser.avatar! : null,
           }));
 
           setEditForm((prev) => ({
@@ -275,7 +274,7 @@ export default function Profile() {
           lastName: res.user.lastName,
           fullName: updatedFullName,
           phoneNumber: res.user.phone || "",
-          avatar: res.user.avatar || DEFAULT_AVATAR,
+          avatar: isCustomAvatar(res.user.avatar) ? res.user.avatar! : null,
         }));
 
         setEditForm((prev) => ({
@@ -391,13 +390,10 @@ export default function Profile() {
             {/* User Profile Card */}
             <div className="rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-6 shadow-xs flex items-center gap-5 transition-colors duration-300">
               <div className="relative shrink-0">
-                <img
-                  src={profileData.avatar || DEFAULT_AVATAR}
+                <UserAvatar
+                  src={profileData.avatar}
                   alt={profileData.fullName}
-                  className="h-20 w-20 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700 shadow-sm"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
-                  }}
+                  className="h-20 w-20 rounded-full border-2 border-slate-200 dark:border-slate-700 shadow-sm"
                 />
                 <button
                   type="button"
@@ -442,7 +438,7 @@ export default function Profile() {
                     setEditForm({
                       ...profileData,
                       phoneNumber: extractPhDigits(profileData.phoneNumber),
-                      avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                      avatar: isCustomAvatar(profileData.avatar) ? profileData.avatar : null,
                     });
                     setPhoneError(null);
                     setViewState("edit-profile");
@@ -550,7 +546,7 @@ export default function Profile() {
                   setEditForm({
                     ...profileData,
                     phoneNumber: extractPhDigits(profileData.phoneNumber),
-                    avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                    avatar: isCustomAvatar(profileData.avatar) ? profileData.avatar : null,
                   });
                   setPhoneError(null);
                   setViewState("main");
@@ -576,13 +572,10 @@ export default function Profile() {
                   title="Click to upload new photo"
                 >
                   <div className="relative shrink-0">
-                    <img
-                      src={editForm.avatar || DEFAULT_AVATAR}
+                    <UserAvatar
+                      src={editForm.avatar}
                       alt={editForm.fullName}
-                      className="h-16 w-16 rounded-full object-cover border-2 border-slate-200 dark:border-slate-700 group-hover:border-[#0053CC] transition-colors"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = DEFAULT_AVATAR;
-                      }}
+                      className="h-16 w-16 rounded-full border-2 border-slate-200 dark:border-slate-700 group-hover:border-[#0053CC] transition-colors"
                     />
                     <div className="absolute inset-0 bg-black/30 rounded-full flex items-center justify-center opacity-80 group-hover:opacity-100 transition-opacity">
                       <Camera className="h-4 w-4 text-white" />
@@ -715,7 +708,7 @@ export default function Profile() {
                     setEditForm({
                       ...profileData,
                       phoneNumber: extractPhDigits(profileData.phoneNumber),
-                      avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                      avatar: isCustomAvatar(profileData.avatar) ? profileData.avatar : null,
                     });
                     setPhoneError(null);
                     setViewState("main");
@@ -750,7 +743,7 @@ export default function Profile() {
                   setEditForm({
                     ...profileData,
                     phoneNumber: extractPhDigits(profileData.phoneNumber),
-                    avatar: profileData.avatar === DEFAULT_AVATAR ? null : profileData.avatar,
+                    avatar: isCustomAvatar(profileData.avatar) ? profileData.avatar : null,
                   });
                   setPhoneError(null);
                   setViewState("main");

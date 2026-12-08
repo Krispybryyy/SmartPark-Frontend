@@ -12,7 +12,6 @@ import {
   AlertTriangle,
   ShieldAlert,
   OctagonAlert,
-  Wrench,
   HelpCircle
 } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
@@ -43,6 +42,19 @@ interface Incident {
 export default function Reports() {
   const currentUser = JSON.parse(localStorage.getItem("user") || "null");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const INCIDENT_DRAFT_KEY = `smartpark_draft_incident_report_${currentUser?.id || "guest"}`;
+
+  const loadIncidentDraft = () => {
+    try {
+      const raw = localStorage.getItem(INCIDENT_DRAFT_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  };
+
+  const initialDraft = loadIncidentDraft();
 
   // Active View Tab: 'main' (Home/Recent) o 'history' (Full History View)
   const [activeTab, setActiveTab] = useState<"main" | "history">("main");
@@ -109,7 +121,7 @@ export default function Reports() {
   }, []);
 
   // Modal States
-  const [isNewReportOpen, setIsNewReportOpen] = useState(false);
+  const [isNewReportOpen, setIsNewReportOpen] = useState<boolean>(Boolean(initialDraft?.isOpen));
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   
@@ -117,21 +129,60 @@ export default function Reports() {
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
 
   // Form Fields & Errors
-  const [formData, setFormData] = useState({
-    vehicleType: "Car",
-    brand: "",
-    model: "",
-    color: "",
-    plateNumber: "",
-    reportType: "Blocking Parking Space",
-    description: "",
-    photo: null as File | null,
-    photoPreview: "",
+  const [formData, setFormData] = useState(() => {
+    const saved = initialDraft?.formData;
+    const savedReportType =
+      saved?.reportType && saved.reportType !== "Minor Scratch / Damage"
+        ? saved.reportType
+        : "Blocking Parking Space";
+    return {
+      vehicleType: saved?.vehicleType || "Car",
+      brand: saved?.brand || "",
+      model: saved?.model || "",
+      color: saved?.color || "",
+      plateNumber: saved?.plateNumber || "",
+      reportType: savedReportType,
+      description: saved?.description || "",
+      photo: null as File | null,
+      photoPreview: saved?.photoPreview || "",
+    };
   });
 
-  const [isOtherBrand, setIsOtherBrand] = useState(false);
-  const [isOtherModel, setIsOtherModel] = useState(false);
-  const [isOtherColor, setIsOtherColor] = useState(false);
+  const [isOtherBrand, setIsOtherBrand] = useState<boolean>(Boolean(initialDraft?.isOtherBrand));
+  const [isOtherModel, setIsOtherModel] = useState<boolean>(Boolean(initialDraft?.isOtherModel));
+  const [isOtherColor, setIsOtherColor] = useState<boolean>(Boolean(initialDraft?.isOtherColor));
+
+  // Persist form draft across browser refreshes
+  useEffect(() => {
+    const payload = {
+      isOpen: isNewReportOpen,
+      formData: {
+        vehicleType: formData.vehicleType,
+        brand: formData.brand,
+        model: formData.model,
+        color: formData.color,
+        plateNumber: formData.plateNumber,
+        reportType: formData.reportType,
+        description: formData.description,
+        photoPreview: formData.photoPreview,
+      },
+      isOtherBrand,
+      isOtherModel,
+      isOtherColor,
+    };
+    try {
+      localStorage.setItem(INCIDENT_DRAFT_KEY, JSON.stringify(payload));
+    } catch {
+      try {
+        localStorage.setItem(
+          INCIDENT_DRAFT_KEY,
+          JSON.stringify({ ...payload, formData: { ...payload.formData, photoPreview: "" } })
+        );
+      } catch {
+        // Ignore storage errors if quota is completely full
+      }
+    }
+  }, [INCIDENT_DRAFT_KEY, isNewReportOpen, formData, isOtherBrand, isOtherModel, isOtherColor]);
 
   const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
 
@@ -269,6 +320,7 @@ export default function Reports() {
         setIncidents((prev) => [newInc, ...prev]);
         setSelectedIncident(newInc);
         setIsNewReportOpen(false);
+        localStorage.removeItem(INCIDENT_DRAFT_KEY);
         setFormData({
           vehicleType: "Car",
           brand: "",
@@ -799,7 +851,6 @@ export default function Reports() {
                     { value: "Illegal / Improper Parking", label: "Illegal / Improper Parking", icon: <AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> },
                     { value: "Blocking Parking Space", label: "Blocking Parking Space", icon: <ShieldAlert className="w-3.5 h-3.5 text-rose-500" /> },
                     { value: "Obstructing Driveway", label: "Obstructing Driveway", icon: <OctagonAlert className="w-3.5 h-3.5 text-orange-500" /> },
-                    { value: "Minor Scratch / Damage", label: "Minor Scratch / Damage", icon: <Wrench className="w-3.5 h-3.5 text-blue-500" /> },
                     { value: "Others", label: "Others", icon: <HelpCircle className="w-3.5 h-3.5 text-slate-500" /> },
                   ]}
                   placeholder="Select Report Type"
