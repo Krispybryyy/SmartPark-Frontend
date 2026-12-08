@@ -32,8 +32,12 @@ export function ProtectedRoute({
   });
   const [countdown, setCountdown] = useState(3);
   const [, setUser] = useState<User | null>(() => {
-    const saved = typeof window !== "undefined" ? localStorage.getItem("user") : null;
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = typeof window !== "undefined" ? localStorage.getItem("user") : null;
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
 
   // eslint-disable-next-line react-hooks/set-state-in-effect

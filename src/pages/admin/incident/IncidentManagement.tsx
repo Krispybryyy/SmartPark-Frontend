@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, X, Loader2, RefreshCw, Printer } from "lucide-react";
 import { AdminLayout } from "@/components/AdminLayout";
 import { getAdminIncidents, type IncidentItem, type IncidentMetrics } from "@/api/incidentApi";
+import { getPaginationItems } from "@/lib/pagination";
 
 export default function IncidentManagement() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ export default function IncidentManagement() {
   });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Filters & Pagination
   const [activeTab, setActiveTab] = useState<string>("All");
@@ -42,6 +44,7 @@ export default function IncidentManagement() {
 
   const fetchIncidents = async (showRefreshSpinner = false) => {
     try {
+      setError(null);
       if (showRefreshSpinner) setIsRefreshing(true);
       else setIsLoading(true);
 
@@ -61,9 +64,12 @@ export default function IncidentManagement() {
           setTotalRecords(res.pagination.total);
           setTotalPages(res.pagination.totalPages);
         }
+      } else {
+        setError("Unable to load incident reports.");
       }
     } catch (err) {
       console.error("Failed to fetch admin incidents:", err);
+      setError("Unable to load incident reports. Please try again.");
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -189,6 +195,17 @@ export default function IncidentManagement() {
                 <Loader2 className="h-7 w-7 text-[#0053CC] animate-spin" />
                 <p className="text-xs text-slate-400">Loading incident records...</p>
               </div>
+            ) : error ? (
+              <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-center space-y-2">
+                <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => fetchIncidents(true)}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#0053CC] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
             ) : incidents.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs italic">
                 No incident records found.
@@ -283,7 +300,7 @@ export default function IncidentManagement() {
               <span>
                 Showing {startRecord} to {endRecord} of {totalRecords} records
               </span>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
@@ -292,20 +309,29 @@ export default function IncidentManagement() {
                 >
                   Previous
                 </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((number) => (
-                  <button
-                    key={number}
-                    type="button"
-                    onClick={() => setCurrentPage(number)}
-                    className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
-                      currentPage === number
-                        ? "bg-[#0053CC] text-white"
-                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                    }`}
-                  >
-                    {number}
-                  </button>
-                ))}
+                {getPaginationItems(currentPage, totalPages).map((item, idx) =>
+                  item === "ellipsis" ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="px-2 py-1 text-slate-400 select-none"
+                    >
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setCurrentPage(item)}
+                      className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                        currentPage === item
+                          ? "bg-[#0053CC] text-white"
+                          : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
                 <button
                   type="button"
                   onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
@@ -347,12 +373,20 @@ export default function IncidentManagement() {
               <div className="space-y-2">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Uploaded evidence</span>
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 p-3 text-center space-y-2">
-                  <img
-                    src={selectedIncident.evidenceImg}
-                    alt="Evidence"
-                    className="h-40 w-full object-cover rounded-xl"
-                  />
-                  <p className="text-[11px] text-slate-500">{selectedIncident.ref}.jpg</p>
+                  {selectedIncident.evidenceImg && !selectedIncident.evidenceImg.includes("unsplash.com") ? (
+                    <>
+                      <img
+                        src={selectedIncident.evidenceImg}
+                        alt="Evidence"
+                        className="h-40 w-full object-cover rounded-xl"
+                      />
+                      <p className="text-[11px] text-slate-500">{selectedIncident.ref}.jpg</p>
+                    </>
+                  ) : (
+                    <div className="h-40 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-400 text-xs">
+                      <span>No photo evidence uploaded</span>
+                    </div>
+                  )}
                 </div>
               </div>
 

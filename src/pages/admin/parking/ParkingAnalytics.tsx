@@ -11,6 +11,7 @@ export default function ParkingAnalytics() {
   const navigate = useNavigate();
 
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [analytics, setAnalytics] = useState<ParkingAnalyticsData>({
     vehiclesEntering24h: 0,
     vehiclesExiting24h: 0,
@@ -33,23 +34,28 @@ export default function ParkingAnalytics() {
     },
   });
 
-  useEffect(() => {
-    let active = true;
-    getParkingAnalytics()
+  const loadAnalytics = () => {
+    setIsLoading(true);
+    setFetchError(null);
+    return getParkingAnalytics()
       .then((res) => {
-        if (active && res.success && res.data) {
+        if (res.success && res.data) {
           setAnalytics(res.data);
+        } else {
+          setFetchError("Unable to load parking analytics data.");
         }
       })
       .catch((err) => {
         console.error("Failed to fetch parking analytics:", err);
+        setFetchError("Unable to load parking analytics data. Please try again.");
       })
       .finally(() => {
-        if (active) setIsLoading(false);
+        setIsLoading(false);
       });
-    return () => {
-      active = false;
-    };
+  };
+
+  useEffect(() => {
+    loadAnalytics();
   }, []);
 
   // Find max weekly count to normalize bar heights
@@ -81,6 +87,17 @@ export default function ParkingAnalytics() {
         <div className="rounded-3xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-12 flex flex-col items-center justify-center text-center space-y-3">
           <Loader2 className="h-8 w-8 text-[#0053CC] animate-spin" />
           <p className="text-xs text-slate-500 dark:text-slate-400">Loading parking analytics...</p>
+        </div>
+      ) : fetchError ? (
+        <div className="rounded-3xl border-2 border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 p-8 flex flex-col items-center justify-center text-center space-y-3">
+          <p className="text-sm font-bold text-rose-700 dark:text-rose-400">{fetchError}</p>
+          <button
+            type="button"
+            onClick={loadAnalytics}
+            className="px-4 py-2 rounded-xl bg-[#0053CC] hover:bg-[#0042A5] text-white text-xs font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       ) : (
         <>

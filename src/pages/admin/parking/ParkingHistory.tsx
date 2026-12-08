@@ -5,6 +5,7 @@ import { AdminLayout } from "@/components/AdminLayout";
 import CarIcon from "@/assets/car-icon.svg";
 import MotorIcon from "@/assets/motor-icon.svg";
 import { getParkingHistory, type ParkingHistoryItem } from "@/api/parkingApi";
+import { getPaginationItems } from "@/lib/pagination";
 
 export default function ParkingHistory() {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ export default function ParkingHistory() {
   const [historyData, setHistoryData] = useState<ParkingHistoryItem[]>([]);
   const [availableDates, setAvailableDates] = useState<string[]>(["All Dates"]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Filters & Pagination
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -30,6 +32,7 @@ export default function ParkingHistory() {
   const fetchHistory = async () => {
     try {
       setIsLoading(true);
+      setError(null);
       const res = await getParkingHistory({
         search: searchQuery,
         type: selectedType,
@@ -48,9 +51,12 @@ export default function ParkingHistory() {
           setTotalRecords(res.pagination.total);
           setTotalPages(res.pagination.totalPages);
         }
+      } else {
+        setError("Unable to load parking history records.");
       }
     } catch (err) {
       console.error("Failed to fetch parking history:", err);
+      setError("Unable to load parking history records. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -243,6 +249,17 @@ export default function ParkingHistory() {
               <Loader2 className="h-7 w-7 text-[#0053CC] animate-spin" />
               <p className="text-xs text-slate-400">Loading parking records...</p>
             </div>
+          ) : error ? (
+            <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-center space-y-2">
+              <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">{error}</p>
+              <button
+                type="button"
+                onClick={fetchHistory}
+                className="px-3.5 py-1.5 rounded-lg bg-[#0053CC] text-white text-xs font-semibold cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
           ) : historyData.length === 0 ? (
             <div className="py-12 text-center text-slate-400 text-xs">
               No parking history records found matching your filters.
@@ -302,7 +319,7 @@ export default function ParkingHistory() {
             <span>
               Showing {startRecord} to {endRecord} of {totalRecords} records
             </span>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 disabled={currentPage <= 1}
@@ -311,20 +328,29 @@ export default function ParkingHistory() {
               >
                 Previous
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((number) => (
-                <button
-                  key={number}
-                  type="button"
-                  onClick={() => setCurrentPage(number)}
-                  className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
-                    currentPage === number
-                      ? "bg-[#0053CC] text-white"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                  }`}
-                >
-                  {number}
-                </button>
-              ))}
+              {getPaginationItems(currentPage, totalPages).map((item, idx) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    className="px-2 py-1 text-slate-400 select-none"
+                  >
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setCurrentPage(item)}
+                    className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      currentPage === item
+                        ? "bg-[#0053CC] text-white"
+                        : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    }`}
+                  >
+                    {item}
+                  </button>
+                )
+              )}
               <button
                 type="button"
                 disabled={currentPage >= totalPages}

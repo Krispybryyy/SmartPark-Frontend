@@ -225,18 +225,6 @@ function App() {
           </ProtectedRoute>
         } />
 
-        <Route path="/admin/accounts/edit/:id" element={
-          <ProtectedRoute allowedRoles={["ADMIN", "SUPER_ADMIN"]}>
-            <AdminEdit />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/admin/accounts/create" element={
-          <ProtectedRoute allowedRoles={["ADMIN", "SUPER_ADMIN"]}>
-            <AdminCreate />
-          </ProtectedRoute>
-        } />
-
         {/* Guard Create Route */}
         <Route path="/admin/guards/create" element={
           <ProtectedRoute allowedRoles={["ADMIN", "SUPER_ADMIN"]}>

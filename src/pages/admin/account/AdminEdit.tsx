@@ -54,9 +54,11 @@ export default function AdminEdit() {
           setPhoneNumber(acc.phone || "");
           setAvatar(acc.avatar || "");
           
-          // I-format ang status para maging Proper Case (Active, Suspended, etc.)
           const rawStatus = acc.accountStatus || "Active";
-          const formattedStatus = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
+          const formattedStatus =
+            rawStatus.toLowerCase() === "pendingactivation"
+              ? "PendingActivation"
+              : rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
           setStatus(formattedStatus);
         }
       } catch (err) {
@@ -249,25 +251,28 @@ export default function AdminEdit() {
                   onClick={() => setIsRoleDropdownOpen(!isRoleDropdownOpen)}
                   className="w-full flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 font-bold text-slate-900 dark:text-white text-xs cursor-pointer"
                 >
-                  <span>{role}</span>
+                  <span>{role === "SUPER_ADMIN" ? "Super Administrator" : "Administrator"}</span>
                   <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${isRoleDropdownOpen ? "rotate-180" : ""}`} />
                 </button>
 
                 {isRoleDropdownOpen && (
                   <div className="absolute left-0 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl py-1 z-30">
-                    {["Super Administrator", "Administrator"].map((r) => (
+                    {[
+                      { value: "SUPER_ADMIN", label: "Super Administrator" },
+                      { value: "ADMIN", label: "Administrator" },
+                    ].map((r) => (
                       <button
-                        key={r}
+                        key={r.value}
                         type="button"
                         onClick={() => {
-                          setRole(r);
+                          setRole(r.value);
                           setIsRoleDropdownOpen(false);
                         }}
                         className={`w-full text-left px-4 py-2 text-xs transition-colors cursor-pointer ${
-                          role === r ? "font-bold text-[#0053CC] dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40" : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+                          role === r.value ? "font-bold text-[#0053CC] dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40" : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
                         }`}
                       >
-                        {r}
+                        {r.label}
                       </button>
                     ))}
                   </div>
@@ -309,7 +314,10 @@ export default function AdminEdit() {
 
                 {isStatusDropdownOpen && (
                   <div className="absolute left-0 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl py-1 z-30">
-                    {["Active", "Suspended", "Inactive"].map((opt) => (
+                    {(status === "PendingActivation"
+                      ? ["PendingActivation", "Active", "Inactive"]
+                      : ["Active", "Inactive"]
+                    ).map((opt) => (
                       <button
                         key={opt}
                         type="button"

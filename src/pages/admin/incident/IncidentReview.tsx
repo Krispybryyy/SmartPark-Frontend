@@ -22,6 +22,7 @@ export default function IncidentReview() {
 
   const [incident, setIncident] = useState<IncidentItem | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
@@ -51,12 +52,14 @@ export default function IncidentReview() {
       if (!id) return;
       try {
         setIsLoading(true);
+        setFetchError(null);
         const res = await getAdminIncidentDetails(id);
         if (res.success && res.incident) {
           setIncident(res.incident);
         }
       } catch (err: any) {
         console.error("Failed to fetch incident details:", err);
+        setFetchError(err.response?.data?.message || "Unable to load incident details. Please try again.");
       } finally {
         setIsLoading(false);
       }
@@ -165,6 +168,10 @@ export default function IncidentReview() {
               Loading incident details...
             </p>
           </div>
+        ) : fetchError ? (
+          <div className="rounded-3xl border-2 border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 p-8 text-center text-rose-600 dark:text-rose-400 text-xs font-semibold">
+            {fetchError}
+          </div>
         ) : !incident ? (
           <div className="rounded-3xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-12 text-center text-slate-400 text-xs">
             Incident report not found.
@@ -179,22 +186,36 @@ export default function IncidentReview() {
                     Uploaded evidence
                   </h3>
                   <span className="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md font-medium">
-                    1 photo
+                    {incident.evidenceImg && !incident.evidenceImg.includes("unsplash.com") ? "1 photo" : "0 photos"}
                   </span>
                 </div>
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50">
-                  <img
-                    src={incident.evidenceImg}
-                    alt="Incident Evidence"
-                    className="w-full h-64 object-cover"
-                  />
-                </div>
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>{incident.ref}.jpg</span>
-                  <span className="text-emerald-600 font-bold">
-                    Uploaded with report
-                  </span>
-                </div>
+                {incident.evidenceImg && !incident.evidenceImg.includes("unsplash.com") ? (
+                  <>
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50">
+                      <img
+                        src={incident.evidenceImg}
+                        alt="Incident Evidence"
+                        className="w-full h-64 object-cover"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span>{incident.ref}.jpg</span>
+                      <span className="text-emerald-600 font-bold">
+                        Uploaded with report
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 h-64 flex items-center justify-center text-xs text-slate-400">
+                      No photo evidence uploaded
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-400">
+                      <span>No attachment</span>
+                      <span>Optional</span>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Main Report Details */}

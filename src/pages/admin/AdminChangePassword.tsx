@@ -21,7 +21,9 @@ export default function AdminChangePassword() {
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  const [errorMessage, setErrorMessage] = useState("");
+  const [currentPasswordError, setCurrentPasswordError] = useState("");
+  const [newPasswordError, setNewPasswordError] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -42,15 +44,22 @@ export default function AdminChangePassword() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage("");
+    setCurrentPasswordError("");
+    setNewPasswordError("");
+    setConfirmPasswordError("");
 
-    if (newPassword !== confirmPassword) {
-      setErrorMessage("New password and confirm password do not match.");
+    if (!currentPassword.trim()) {
+      setCurrentPasswordError("Current password is required.");
       return;
     }
 
     if (!isLengthValid || !hasUppercase || !hasNumberOrSpecial) {
-      setErrorMessage("Please fulfill all password requirements.");
+      setNewPasswordError("Please fulfill all password requirements.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setConfirmPasswordError("New password and confirm password do not match.");
       return;
     }
 
@@ -59,7 +68,7 @@ export default function AdminChangePassword() {
       await changePassword({ currentPassword, newPassword });
       setIsSuccessModalOpen(true);
     } catch (err: any) {
-      setErrorMessage(
+      setCurrentPasswordError(
         err.response?.data?.message ||
           "Failed to update password. Please check your current password.",
       );
@@ -110,10 +119,13 @@ export default function AdminChangePassword() {
                 <input
                   type={showCurrent ? "text" : "password"}
                   value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value);
+                    if (currentPasswordError) setCurrentPasswordError("");
+                  }}
                   placeholder="Enter current password"
                   className={`w-full rounded-xl border ${
-                    errorMessage
+                    currentPasswordError
                       ? "border-rose-500 bg-rose-50/20"
                       : "border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40"
                   } px-3.5 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0053CC] pr-10`}
@@ -130,9 +142,9 @@ export default function AdminChangePassword() {
                   )}
                 </button>
               </div>
-              {errorMessage && (
+              {currentPasswordError && (
                 <p className="text-[11px] font-semibold text-rose-500 flex items-center gap-1 mt-1">
-                  <AlertCircle className="h-3 w-3" /> {errorMessage}
+                  <AlertCircle className="h-3 w-3" /> {currentPasswordError}
                 </p>
               )}
             </div>
@@ -146,9 +158,16 @@ export default function AdminChangePassword() {
                 <input
                   type={showNew ? "text" : "password"}
                   value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    if (newPasswordError) setNewPasswordError("");
+                  }}
                   placeholder="Enter new password"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 px-3.5 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0053CC] pr-10"
+                  className={`w-full rounded-xl border ${
+                    newPasswordError
+                      ? "border-rose-500 bg-rose-50/20"
+                      : "border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40"
+                  } px-3.5 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0053CC] pr-10`}
                 />
                 <button
                   type="button"
@@ -162,6 +181,11 @@ export default function AdminChangePassword() {
                   )}
                 </button>
               </div>
+              {newPasswordError && (
+                <p className="text-[11px] font-semibold text-rose-500 flex items-center gap-1 mt-1">
+                  <AlertCircle className="h-3 w-3" /> {newPasswordError}
+                </p>
+              )}
 
               {/* Password Strength Indicator */}
               <div className="space-y-1 pt-1">
@@ -207,9 +231,16 @@ export default function AdminChangePassword() {
                 <input
                   type={showConfirm ? "text" : "password"}
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (confirmPasswordError) setConfirmPasswordError("");
+                  }}
                   placeholder="Re-enter new password"
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 px-3.5 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0053CC] pr-10"
+                  className={`w-full rounded-xl border ${
+                    confirmPasswordError
+                      ? "border-rose-500 bg-rose-50/20"
+                      : "border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40"
+                  } px-3.5 py-2.5 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-[#0053CC] pr-10`}
                 />
                 <button
                   type="button"
@@ -223,6 +254,11 @@ export default function AdminChangePassword() {
                   )}
                 </button>
               </div>
+              {confirmPasswordError && (
+                <p className="text-[11px] font-semibold text-rose-500 flex items-center gap-1 mt-1">
+                  <AlertCircle className="h-3 w-3" /> {confirmPasswordError}
+                </p>
+              )}
             </div>
 
             {/* Requirements Box */}

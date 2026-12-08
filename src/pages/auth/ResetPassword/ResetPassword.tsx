@@ -14,13 +14,15 @@ export default function ResetPassword() {
   // Get resetToken and email from navigation state (passed from ForgotPassword)
   const resetToken = location.state?.resetToken;
   const email = location.state?.email;
+  const returnTo: string = location.state?.returnTo || "/forgot-password";
+  const isAdminFlow = Boolean(location.state?.isAdminFlow);
 
   // Redirect if missing resetToken or email
   useEffect(() => {
     if (!resetToken || !email) {
-      navigate("/forgot-password", { replace: true });
+      navigate(returnTo, { replace: true });
     }
-  }, [resetToken, email, navigate]);
+  }, [resetToken, email, returnTo, navigate]);
 
   // Input states
   const [password, setPassword] = useState("");
@@ -255,7 +257,7 @@ export default function ResetPassword() {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => navigate("/forgot-password")} 
+              onClick={() => navigate(returnTo)} 
               className="w-full h-12 rounded-xl border border-slate-200 dark:border-slate-800 text-sm font-semibold text-[#0053CC] dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
             >
               Cancel
@@ -278,10 +280,10 @@ export default function ResetPassword() {
 
             <Button
               type="button"
-              onClick={() => navigate("/")} // Navigate pabalik sa Login Page
+              onClick={() => navigate(isAdminFlow ? "/admin/profile" : "/")}
               className="mt-6 w-full h-11 rounded-xl bg-[#0053CC] hover:bg-[#0042A5] text-white font-semibold transition-colors cursor-pointer"
             >
-              Return to Log In
+              {isAdminFlow ? "Return to Admin Profile" : "Return to Log In"}
             </Button>
           </div>
         </div>

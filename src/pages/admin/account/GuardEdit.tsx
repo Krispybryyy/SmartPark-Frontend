@@ -37,7 +37,10 @@ export default function GuardEdit() {
         if (res.success && res.account) {
           const acc = res.account;
           const rawStatus = acc.accountStatus || "Active";
-          const formattedStatus = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
+          const formattedStatus =
+            rawStatus.toLowerCase() === "pendingactivation"
+              ? "PendingActivation"
+              : rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1).toLowerCase();
 
           setFormData({
             firstName: acc.firstName || "",
@@ -275,7 +278,10 @@ export default function GuardEdit() {
 
                 {isStatusDropdownOpen && (
                   <div className="absolute left-0 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl py-1 z-30">
-                    {["Active", "Suspended", "Inactive"].map((opt) => (
+                    {(formData.accountStatus === "PendingActivation"
+                      ? ["PendingActivation", "Active", "Inactive"]
+                      : ["Active", "Inactive"]
+                    ).map((opt) => (
                       <button
                         key={opt}
                         type="button"

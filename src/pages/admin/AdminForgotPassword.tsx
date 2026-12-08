@@ -38,7 +38,7 @@ export default function AdminForgotPassword() {
   };
 
   const handleOtpChange = (index: number, value: string) => {
-    if (isNaN(Number(value))) return;
+    if (!/^\d*$/.test(value)) return;
     const newOtp = [...otp];
     newOtp[index] = value.slice(-1);
     setOtp(newOtp);
@@ -68,7 +68,14 @@ export default function AdminForgotPassword() {
 
     try {
       const res = await verifyOtp({ email, otp: enteredCode });
-      navigate("/reset-password", { state: { email, resetToken: res.resetToken } });
+      navigate("/reset-password", {
+        state: {
+          email,
+          resetToken: res.resetToken,
+          returnTo: "/admin/forgot-password",
+          isAdminFlow: true,
+        },
+      });
     } catch (err: any) {
       setErrorMessage(
         err.response?.data?.message || "Invalid or expired verification code."
