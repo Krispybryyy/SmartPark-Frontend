@@ -590,7 +590,7 @@ function Register() {
             )}
 
             {/* 6 Digit OTP Inputs */}
-            <div className="grid grid-cols-6 gap-1.5 sm:gap-3 w-full max-w-[350px] mx-auto my-4">
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-3 w-full max-w-87.5 mx-auto my-4">
               {otp.map((digit, index) => (
                 <input
                   key={index}
@@ -649,11 +649,7 @@ function Register() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex -space-x-2 overflow-hidden">
-              <div className="inline-block h-8 w-8 rounded-full border-2 border-white bg-slate-100" />
-              <div className="inline-block h-8 w-8 rounded-full border-2 border-white bg-slate-200" />
-              <div className="inline-block h-8 w-8 rounded-full border-2 border-white bg-slate-300" />
             </div>
-            <span className="text-xs font-bold text-white">+ 100 users</span>
           </div>
         </div>
       </div>

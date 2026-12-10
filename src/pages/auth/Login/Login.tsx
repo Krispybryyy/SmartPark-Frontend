@@ -328,11 +328,7 @@ function Login() {
         </div>
         <div className="z-10 flex items-center gap-3">
           <div className="flex -space-x-2 overflow-hidden">
-            <div className="inline-block h-8 w-8 rounded-full border-2 border-white bg-slate-200" />
-            <div className="inline-block h-8 w-8 rounded-full border-2 border-white bg-slate-300" />
-            <div className="inline-block h-8 w-8 rounded-full border-2 border-white bg-slate-400" />
           </div>
-          <span className="text-sm font-semibold text-white">+100 active users</span>
         </div>
       </div>
 
